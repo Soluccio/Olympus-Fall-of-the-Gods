@@ -145,143 +145,152 @@ function eliteForRoom(nodeIndex: number, roomIdx: number, rng: Rng): number {
   return -1;
 }
 
+// Cada fase mantém seus três encontros e as mesmas recompensas, mas muda a
+// posição vertical das câmaras, o cotovelo dos corredores e a galeria opcional.
+type PhaseBox = [number, number, number, number]; // tx, ty, tw, th
+interface PhaseLayout {
+  a: PhaseBox;
+  b: PhaseBox;
+  c: PhaseBox;
+  joinA: [number, number];
+  joinB: [number, number];
+  gallery: [number, number, number, number, number]; // x,y,w,h,connector x
+}
+
+const PHASE_LAYOUTS: PhaseLayout[] = [
+  { a: [2, 5, 18, 14], b: [25, 4, 21, 16], c: [52, 5, 18, 14], joinA: [11, 11], joinB: [11, 11], gallery: [2, 1, 6, 3, 4] },
+  { a: [2, 8, 18, 13], b: [25, 4, 18, 16], c: [52, 8, 18, 13], joinA: [13, 7], joinB: [7, 13], gallery: [11, 21, 7, 2, 14] },
+  { a: [2, 4, 18, 18], b: [25, 9, 21, 12], c: [52, 4, 18, 17], joinA: [15, 14], joinB: [14, 8], gallery: [9, 1, 7, 3, 12] },
+  { a: [2, 9, 18, 12], b: [25, 5, 21, 17], c: [52, 7, 18, 14], joinA: [12, 9], joinB: [9, 11], gallery: [2, 1, 7, 3, 5] },
+  { a: [2, 5, 18, 15], b: [25, 7, 21, 14], c: [52, 3, 18, 18], joinA: [10, 13], joinB: [13, 9], gallery: [2, 21, 7, 2, 5] },
+  { a: [2, 3, 18, 18], b: [25, 4, 21, 17], c: [52, 6, 18, 15], joinA: [15, 8], joinB: [8, 13], gallery: [12, 1, 7, 3, 15] },
+  { a: [2, 9, 18, 13], b: [25, 9, 21, 12], c: [52, 4, 18, 17], joinA: [14, 13], joinB: [13, 8], gallery: [7, 21, 7, 2, 10] },
+  { a: [2, 6, 18, 15], b: [25, 5, 21, 17], c: [52, 8, 18, 13], joinA: [10, 8], joinB: [8, 11], gallery: [2, 1, 7, 3, 5] },
+];
+
 // ---------------- Fases normais ----------------
 export function buildPhase(node: NodeDef, seed: number): Level {
   const rng = new Rng(seed + node.index * 7919);
   const b = new GridBuilder(72, 24);
   const theme = node.theme;
 
-  // Salas
-  b.room(2, 5, 18, 14); // A: x2..19 y5..18
-  b.room(25, 4, 21, 16); // B: x25..45 y4..19
-  b.room(52, 5, 18, 14); // C: x52..69 y5..18
-  // Alcova de tesouro acima da sala B
-  b.room(32, 1, 7, 3); // x32..38 y1..3
-  b.corridorV(35, 3, 5, 2); // liga alcova à sala B (x35..36)
-  // Corredores
-  b.corridorH(19, 26, 11, 3); // liga A a B (y10..12)
-  b.corridorH(45, 53, 11, 3); // liga B a C
+  const layout = PHASE_LAYOUTS[Math.min(PHASE_LAYOUTS.length - 1, Math.floor(node.index / 2))];
+  const [ax, ay, aw, ah] = layout.a;
+  const [bx, by, bw, bh] = layout.b;
+  const [cx, cy, cw, ch] = layout.c;
+  const [galleryX, galleryY, galleryW, galleryH, galleryLinkX] = layout.gallery;
 
-  // Portões de combate (nos gargalos)
-  b.addDoor(19, 10, 2, 3, false);
-  b.addDoor(45, 10, 2, 3, false);
+  // Três câmaras preservam exatamente os encontros/recompensas; os cotovelos
+  // dos corredores variam por fase para quebrar o antigo eixo retilíneo.
+  b.room(ax, ay, aw, ah);
+  b.room(bx, by, bw, bh);
+  b.room(cx, cy, cw, ch);
+  b.corridorH(ax + aw - 1, bx + 1, layout.joinA[0], 3);
+  b.corridorV(bx + 1, layout.joinA[0], layout.joinA[1], 3);
+  b.corridorH(bx + bw - 1, cx + 1, layout.joinB[0], 3);
+  b.corridorV(cx + 1, layout.joinB[0], layout.joinB[1], 3);
+
+  // A alcova superior segue opcional e continua levando ao baú da fase.
+  b.room(32, 1, 7, 3);
+  b.corridorV(35, 3, by, 2);
+  b.addDoor(ax + aw - 1, layout.joinA[0] - 1, 2, 3, false);
+  b.addDoor(bx + bw - 1, layout.joinB[0] - 1, 2, 3, false);
+
+  // Nicho seguro sem encontro: uma pequena rota lateral muda de posição em
+  // cada fase, funcionando como pausa visual sem criar recompensa/mecânica.
+  b.room(galleryX, galleryY, galleryW, galleryH);
+  if (galleryY < ay) b.corridorV(galleryLinkX, galleryY + galleryH - 1, ay, 2);
+  else b.corridorV(galleryLinkX, ay + ah - 1, galleryY, 2);
+  const galleryRoom: RoomDef = {
+    id: "REST", name: "Nicho de descanso", tx: galleryX, ty: galleryY, tw: galleryW, th: galleryH,
+    kind: "safe", waves: [], eliteChance: 0, cleared: true, reward: "none",
+  };
 
   const waves = wavesFor(node.index, rng);
   const rooms: RoomDef[] = [
-    { id: "A", name: "Entrada", tx: 2, ty: 5, tw: 18, th: 14, kind: "entry", waves: waves[0], eliteChance: 0, cleared: false, reward: "none" },
-    { id: "B", name: "Câmara de Combate", tx: 25, ty: 4, tw: 21, th: 16, kind: "combat", waves: waves[1], eliteChance: 0.25, cleared: false, reward: "blessing" },
+    { id: "A", name: "Entrada", tx: ax, ty: ay, tw: aw, th: ah, kind: "entry", waves: waves[0], eliteChance: 0, cleared: false, reward: "none" },
+    { id: "B", name: "Câmara de Combate", tx: bx, ty: by, tw: bw, th: bh, kind: "combat", waves: waves[1], eliteChance: 0.25, cleared: false, reward: "blessing" },
     { id: "T", name: "Alcova do Tesouro", tx: 32, ty: 1, tw: 7, th: 3, kind: "treasure", waves: [], eliteChance: 0, cleared: true, reward: "chest" },
-    { id: "C", name: "Salão Final", tx: 52, ty: 5, tw: 18, th: 14, kind: "combat", waves: waves[2], eliteChance: 0.15, cleared: false, reward: "portal" },
+    { id: "C", name: "Salão Final", tx: cx, ty: cy, tw: cw, th: ch, kind: "combat", waves: waves[2], eliteChance: 0.15, cleared: false, reward: "portal" },
+    galleryRoom,
   ];
 
-  // Spawns de inimigos (lado direito de cada sala, longe da entrada)
+  // Pontos de referência continuam dentro das três salas e longe das portas.
   const spawnPoints: Vec[] = [];
-  const roomSpawns: Record<string, Vec[]> = { A: [], B: [], C: [] };
+  const combatBoxes: PhaseBox[] = [layout.a, layout.b, layout.c];
   waves.forEach((roomGroups, ri) => {
-    const key = ["A", "B", "C"][ri];
     const group = roomGroups[0] || [];
+    const [rx, ry, rw, rh] = combatBoxes[ri];
     group.forEach((_, i) => {
-      const base = [
-        { x: 15.5, y: 8 + (i % 3) * 3.2 },
-        { x: 40.5, y: 7 + (i % 4) * 3.4 },
-        { x: 64.5, y: 8 + (i % 3) * 3.2 },
-      ][ri];
-      const v = b.spawn(base.x + rng.range(-1.2, 1.2), base.y + rng.range(-1, 1));
-      spawnPoints.push(v);
-      roomSpawns[key].push(v);
+      const sx = rx + rw * 0.76;
+      const sy = ry + rh * (0.35 + (i % 3) * 0.13);
+      spawnPoints.push(b.spawn(sx + rng.range(-0.8, 0.8), sy + rng.range(-0.7, 0.7)));
     });
   });
 
-  // Jogador entra na sala A (lado esquerdo)
+  // Spawn, hitboxes e colisões do jogador permanecem intocados.
   const playerSpawn = b.spawn(4, 12);
 
-  // Pilares / cobertura por tema
+  // Pilares/obstáculos assimétricos: cada mapa recebe uma planta distinta,
+  // mas deixa os eixos de passagem, o portal e as zonas de surgimento livres.
+  const coverPatterns: [number, number][][] = [
+    [[0.32, 0.27], [0.32, 0.74], [0.30, 0.31], [0.73, 0.69], [0.28, 0.27], [0.72, 0.72]],
+    [[0.68, 0.28], [0.68, 0.72], [0.36, 0.30], [0.72, 0.72], [0.30, 0.68], [0.72, 0.30]],
+    [[0.34, 0.30], [0.72, 0.70], [0.30, 0.30], [0.72, 0.70], [0.30, 0.70], [0.72, 0.28]],
+    [[0.68, 0.30], [0.34, 0.72], [0.30, 0.70], [0.72, 0.30], [0.30, 0.29], [0.72, 0.70]],
+    [[0.32, 0.70], [0.70, 0.30], [0.30, 0.32], [0.72, 0.70], [0.30, 0.70], [0.72, 0.30]],
+    [[0.70, 0.28], [0.32, 0.70], [0.30, 0.30], [0.72, 0.32], [0.30, 0.30], [0.72, 0.70]],
+    [[0.32, 0.28], [0.70, 0.72], [0.30, 0.70], [0.72, 0.30], [0.32, 0.70], [0.70, 0.30]],
+    [[0.68, 0.30], [0.32, 0.70], [0.30, 0.30], [0.72, 0.70], [0.30, 0.70], [0.72, 0.30]],
+  ];
+  const pattern = coverPatterns[Math.floor(node.index / 2) % coverPatterns.length];
+  const themeHeight = theme === "olympus" ? 52 : theme === "crete" ? 44 : theme === "sanctuary" ? 42 : 40;
+  pattern.forEach(([rx, ry], i) => {
+    const [tx, ty, tw, th] = combatBoxes[Math.floor(i / 2)];
+    const px = Math.max(tx + 2, Math.min(tx + tw - 3, Math.round(tx + tw * rx)));
+    const py = Math.max(ty + 2, Math.min(ty + th - 3, Math.round(ty + th * ry)));
+    const kind: Solid["kind"] = theme === "tartarus" && i % 3 === 1 ? "block" : "pillar";
+    b.addSolid(px, py, 1, 1, kind, themeHeight);
+  });
+
+  // Os quatro biomas mantêm seus perigos e sinais, reposicionados para a
+  // geometria própria de cada fase em vez de repetirem coordenadas absolutas.
   if (theme === "tartarus") {
-    b.addSolid(8, 8, 1, 1, "pillar", 40);
-    b.addSolid(8, 15, 1, 1, "pillar", 40);
-    b.addSolid(30, 7, 1, 1, "block", 26);
-    b.addSolid(40, 15, 1, 1, "block", 26);
-    b.addSolid(57, 8, 1, 1, "pillar", 40);
-    b.addSolid(64, 15, 1, 1, "pillar", 40);
-    // lava perigosa (manchas)
-    b.hazardPatch(12, 17, 3, 1);
-    b.hazardPatch(34, 18, 4, 1);
-    b.hazardPatch(58, 17, 3, 1);
-    b.hazardPatch(66, 6, 2, 2);
-    // braseiros
-    [
-      [3, 6],
-      [17, 6],
-      [27, 5],
-      [43, 5],
-      [54, 6],
-      [68, 6],
-    ].forEach(([x, y]) => b.addSolid(x, y, 1, 1, "brazier", 22, { light: "#ff8a3d" }));
-    // decor
-    for (let i = 0; i < 26; i++) b.addDecor(rng.int(2, 69), rng.int(5, 18), rng.pick(["rubble", "skull", "chain", "crack"]), rng.range(0.8, 1.4), rng.int(0, 9999));
+    b.hazardPatch(ax + 9, ay + ah - 3, 3, 1);
+    b.hazardPatch(bx + 8, by + bh - 2, 4, 1);
+    b.hazardPatch(cx + 3, cy + ch - 3, 3, 1);
+    b.hazardPatch(cx + cw - 4, cy + 2, 2, 2);
   } else if (theme === "crete") {
-    b.addSolid(7, 8, 1, 1, "pillar", 44);
-    b.addSolid(7, 15, 1, 1, "pillar", 44);
-    b.addSolid(30, 6, 1, 1, "pillar", 44);
-    b.addSolid(40, 6, 1, 1, "pillar", 44);
-    b.addSolid(30, 16, 1, 1, "pillar", 44);
-    b.addSolid(40, 16, 1, 1, "pillar", 44);
-    b.addSolid(57, 8, 1, 1, "pillar", 44);
-    b.addSolid(64, 15, 1, 1, "pillar", 44);
-    // armadilhas de espinhos no salão final
-    b.addTrap(58 * 32, 10 * 32, 3 * 32, 1 * 32, "spikes", 2.6, 0);
-    b.addTrap(63 * 32, 13 * 32, 3 * 32, 1 * 32, "spikes", 2.6, 1.3);
-    [
-      [3, 6],
-      [17, 17],
-      [27, 17],
-      [43, 17],
-      [54, 6],
-      [68, 17],
-    ].forEach(([x, y]) => b.addSolid(x, y, 1, 1, "brazier", 22, { light: "#ffc46b" }));
-    for (let i = 0; i < 24; i++) b.addDecor(rng.int(2, 69), rng.int(4, 19), rng.pick(["rubble", "column", "statue", "mosaic"]), rng.range(0.8, 1.3), rng.int(0, 9999));
+    b.addTrap((cx + 4) * TILE, (cy + Math.max(3, Math.round(ch * 0.32))) * TILE, 2 * TILE, TILE, "spikes", 2.6, 0);
+    b.addTrap((cx + 10) * TILE, (cy + Math.max(5, Math.round(ch * 0.68))) * TILE, 2 * TILE, TILE, "spikes", 2.6, 1.3);
   } else if (theme === "sanctuary") {
-    b.addSolid(7, 8, 1, 1, "pillar", 42);
-    b.addSolid(7, 15, 1, 1, "pillar", 42);
-    b.addSolid(31, 7, 1, 1, "pillar", 42);
-    b.addSolid(40, 16, 1, 1, "pillar", 42);
-    b.addSolid(57, 8, 1, 1, "pillar", 42);
-    b.addSolid(64, 15, 1, 1, "pillar", 42);
-    // lagoas venenosas
-    b.hazardPatch(12, 17, 3, 1);
-    b.hazardPatch(27, 18, 3, 1);
-    b.hazardPatch(42, 5, 2, 2);
-    b.hazardPatch(58, 17, 3, 1);
-    b.addTrap(60 * 32, 7 * 32, 2 * 32, 1 * 32, "firevent", 3.0, 0.6);
-    [
-      [3, 6],
-      [17, 6],
-      [27, 5],
-      [43, 17],
-      [54, 6],
-      [68, 6],
-    ].forEach(([x, y]) => b.addSolid(x, y, 1, 1, "brazier", 22, { light: "#7dffb0" }));
-    for (let i = 0; i < 28; i++) b.addDecor(rng.int(2, 69), rng.int(4, 19), rng.pick(["plant", "flower", "statue_p", "mushroom", "rubble"]), rng.range(0.8, 1.5), rng.int(0, 9999));
+    b.hazardPatch(ax + 8, ay + ah - 3, 3, 1);
+    b.hazardPatch(bx + 2, by + 3, 2, 2);
+    b.hazardPatch(cx + 5, cy + ch - 3, 3, 1);
+    b.hazardPatch(cx + cw - 4, cy + 3, 2, 2);
+    b.addTrap((cx + 9) * TILE, (cy + Math.max(3, Math.round(ch * 0.36))) * TILE, 2 * TILE, TILE, "firevent", 3.0, 0.6);
   } else {
-    // olympus
-    b.addSolid(7, 8, 1, 1, "pillar", 52);
-    b.addSolid(7, 15, 1, 1, "pillar", 52);
-    b.addSolid(30, 6, 1, 1, "pillar", 52);
-    b.addSolid(40, 17, 1, 1, "pillar", 52);
-    b.addSolid(57, 8, 1, 1, "pillar", 52);
-    b.addSolid(64, 15, 1, 1, "pillar", 52);
-    b.addTrap(33 * 32, 10 * 32, 2 * 32, 1 * 32, "lightning", 2.4, 0.2);
-    b.addTrap(60 * 32, 12 * 32, 3 * 32, 1 * 32, "lightning", 2.4, 1.4);
-    [
-      [3, 6],
-      [17, 6],
-      [27, 5],
-      [43, 5],
-      [54, 6],
-      [68, 6],
-    ].forEach(([x, y]) => b.addSolid(x, y, 1, 1, "brazier", 24, { light: "#ffe9a8" }));
-    for (let i = 0; i < 26; i++) b.addDecor(rng.int(2, 69), rng.int(4, 19), rng.pick(["column_g", "statue_g", "rubble_m", "cloud", "crack_g"]), rng.range(0.8, 1.4), rng.int(0, 9999));
+    b.addTrap((bx + Math.round(bw * 0.52)) * TILE, (by + Math.round(bh * 0.48)) * TILE, 2 * TILE, TILE, "lightning", 2.4, 0.2);
+    b.addTrap((cx + Math.round(cw * 0.48)) * TILE, (cy + Math.round(ch * 0.62)) * TILE, 3 * TILE, TILE, "lightning", 2.4, 1.4);
   }
+
+  const torchColor = theme === "tartarus" ? "#ff8a3d" : theme === "crete" ? "#ffc46b" : theme === "sanctuary" ? "#7dffb0" : "#ffe9a8";
+  for (const [tx, ty, tw, th] of combatBoxes) {
+    b.addSolid(tx + 1, ty + 1, 1, 1, "brazier", 22, { light: torchColor });
+    b.addSolid(tx + tw - 2, ty + th - 2, 1, 1, "brazier", 22, { light: torchColor });
+  }
+
+  const decorByTheme: Record<string, string[]> = {
+    tartarus: ["rubble", "skull", "chain", "crack"],
+    crete: ["rubble", "column", "statue", "mosaic"],
+    sanctuary: ["plant", "flower", "statue_p", "mushroom", "rubble"],
+    olympus: ["column_g", "statue_g", "rubble_m", "cloud", "crack_g"],
+  };
+  for (let i = 0; i < 26; i++) {
+    const [tx, ty, tw, th] = combatBoxes[rng.int(0, combatBoxes.length - 1)];
+    b.addDecor(rng.int(tx + 1, tx + tw - 2), rng.int(ty + 1, ty + th - 2), rng.pick(decorByTheme[theme] || decorByTheme.tartarus), rng.range(0.8, 1.35), rng.int(0, 9999));
+  }
+  b.addDecor(galleryX + Math.floor(galleryW / 2), galleryY + Math.floor(galleryH / 2), theme === "crete" ? "vase" : "candle", 1.1, node.index * 97);
 
   // Baú da alcova: no nó 0 garante o Arco da Tempestade; depois variedade
   if (node.index === 0) {
