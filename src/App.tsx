@@ -212,11 +212,38 @@ function Icon({ name, size = 22, className = "", style }: { name: string; size?:
   return <svg {...common}>{body}</svg>;
 }
 
+const TOUCH_CONTROL_KEY = "olympus_touch_controls_v1";
+
+function deviceHasTouchInput(): boolean {
+  if (typeof window === "undefined" || typeof navigator === "undefined") return false;
+  return navigator.maxTouchPoints > 0 || !!window.matchMedia?.("(any-pointer: coarse)").matches;
+}
+
+function loadTouchControlPreference(): boolean {
+  try {
+    const saved = localStorage.getItem(TOUCH_CONTROL_KEY);
+    if (saved === "on") return true;
+    if (saved === "off") return false;
+  } catch {
+    // Storage can be disabled; fall back to the device's declared input.
+  }
+  return deviceHasTouchInput();
+}
+
 // ---------------- App ----------------
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const gameRef = useRef<Game | null>(null);
   const [ui, setUi] = useState<UISnapshot | null>(null);
+  const [touchControlsEnabled, setTouchControlsEnabled] = useState(loadTouchControlPreference);
+  const updateTouchControls = (enabled: boolean) => {
+    setTouchControlsEnabled(enabled);
+    try {
+      localStorage.setItem(TOUCH_CONTROL_KEY, enabled ? "on" : "off");
+    } catch {
+      // The session preference still applies if storage is unavailable.
+    }
+  };
 
   useEffect(() => {
     if (!canvasRef.current) return;
@@ -256,8 +283,8 @@ export default function App() {
     <div className="relative h-full w-full overflow-hidden bg-[#05040a] text-[#ece4d2]">
       <canvas ref={canvasRef} className="game-canvas" />
       {ui && game && ui.screen === "menu" && <MainMenu game={game} ui={ui} />}
-      {ui && game && ui.screen === "game" && <GameHUD game={game} ui={ui} />}
-      {ui && game && <OverlayLayer game={game} ui={ui} />}
+      {ui && game && ui.screen === "game" && <GameHUD game={game} ui={ui} touchControlsEnabled={touchControlsEnabled} />}
+      {ui && game && <OverlayLayer game={game} ui={ui} touchControlsEnabled={touchControlsEnabled} onTouchControlsChange={updateTouchControls} />}
       {ui?.transitioning && <TransitionOverlay ui={ui} />}
     </div>
   );
@@ -344,7 +371,7 @@ function MainMenu({ game, ui }: { game: Game; ui: UISnapshot }) {
 }
 
 // ---------------- HUD ----------------
-function GameHUD({ game, ui }: { game: Game; ui: UISnapshot }) {
+function GameHUD({ game, ui, touchControlsEnabled }: { game: Game; ui: UISnapshot; touchControlsEnabled: boolean }) {
   const [banner, setBanner] = useState<{ name: string; title: string } | null>(null);
   const bossName = ui.boss?.name;
   useEffect(() => {
@@ -360,12 +387,12 @@ function GameHUD({ game, ui }: { game: Game; ui: UISnapshot }) {
       {/* topo */}
       <div className="flex items-start justify-between gap-2 p-2 sm:p-3">
         {/* vida + recursos */}
-        <div className="w-[46vw] max-w-[320px] min-w-[190px]">
+        <div className="w-[38vw] max-w-[260px] min-w-[158px]">
           <div className="mb-0.5 flex items-end justify-between">
             <span className="font-display text-[11px] font-bold tracking-[0.3em] text-amber-200/90">ASTERION</span>
             <span className="text-[10px] font-semibold uppercase tracking-widest text-white/50">{ui.region.split("—")[0]}</span>
           </div>
-          <div className="hud-bar h-6 rounded-[3px] bg-[#1a060a]">
+          <div className="hud-bar h-5 rounded-[3px] bg-[#1a060a]">
             <div
               className="fill rounded-[3px] bg-gradient-to-b from-[#ff6a6a] via-[#c02030] to-[#7c1220]"
               style={{ width: `${(ui.hp / ui.maxHp) * 100}%` }}
@@ -380,25 +407,25 @@ function GameHUD({ game, ui }: { game: Game; ui: UISnapshot }) {
           {/* poção / dodge / divina */}
           <div className="mt-1.5 flex items-center gap-1.5 sm:gap-2">
             <button
-              className="pointer-events-auto relative flex h-11 w-11 items-center justify-center rounded-md border border-red-300/40 bg-black/55 text-red-300 transition hover:brightness-125"
+              className="pointer-events-auto relative flex h-9 w-9 items-center justify-center rounded-md border border-red-300/40 bg-black/55 text-red-300 transition hover:brightness-125"
               onClick={() => game.touchAction("potion")}
               title="Poção (R)"
             >
-              <Icon name="potion" size={24} />
+              <Icon name="potion" size={20} />
               <span className="absolute -bottom-1 -right-1 flex h-5 min-w-5 items-center justify-center rounded-full border border-amber-200/60 bg-[#241809] px-1 text-[11px] font-bold text-amber-200">{ui.potions}</span>
               <span className="absolute -left-1 -top-1 rounded bg-black/70 px-1 text-[9px] font-bold text-white/70">R</span>
             </button>
-            <div className="relative h-11 w-11 overflow-hidden rounded-md border border-sky-300/40 bg-black/55 text-sky-200" title="Esquiva (Espaço)">
+            <div className="relative h-9 w-9 overflow-hidden rounded-md border border-sky-300/40 bg-black/55 text-sky-200" title="Esquiva (Espaço)">
               <div className="absolute bottom-0 left-0 w-full bg-sky-400/25" style={{ height: `${ui.dodgeReady * 100}%` }} />
-              <div className="relative flex h-full items-center justify-center"><Icon name="dash" size={22} /></div>
+              <div className="relative flex h-full items-center justify-center"><Icon name="dash" size={18} /></div>
               <span className="absolute -left-1 -top-1 rounded bg-black/70 px-1 text-[9px] font-bold text-white/70">␣</span>
             </div>
             <button
-              className="pointer-events-auto relative flex h-11 w-11 items-center justify-center rounded-md border border-purple-300/40 bg-black/55 text-purple-200 transition hover:brightness-125"
+              className="pointer-events-auto relative flex h-9 w-9 items-center justify-center rounded-md border border-purple-300/40 bg-black/55 text-purple-200 transition hover:brightness-125"
               onClick={() => game.touchAction("divine")}
               title={`${ui.divineName} (F)`}
             >
-              <Icon name={ui.divineIcon} size={24} />
+              <Icon name={ui.divineIcon} size={20} />
               {ui.divineCd > 0 && (
                 <div className="absolute inset-0 flex items-center justify-center bg-black/70 text-[12px] font-bold">
                   {ui.divineCd.toFixed(1)}
@@ -509,18 +536,18 @@ function GameHUD({ game, ui }: { game: Game; ui: UISnapshot }) {
         {ui.weapons.map((w, i) => (
           <div
             key={i}
-            className={`relative w-[150px] overflow-hidden rounded-md border bg-black/55 p-1.5 backdrop-blur-[2px] transition sm:w-[176px] ${i === ui.active ? "border-amber-300/80 shadow-[0_0_18px_rgba(244,217,139,0.25)]" : "border-white/15 opacity-80"}`}
+            className={`relative w-[126px] overflow-hidden rounded-md border bg-black/55 p-1 backdrop-blur-[2px] transition sm:w-[152px] ${i === ui.active ? "border-amber-300/80 shadow-[0_0_18px_rgba(244,217,139,0.25)]" : "border-white/15 opacity-80"}`}
           >
-            <div className="flex items-center gap-2">
-              <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded border border-white/15 bg-gradient-to-b from-[#2a2138] to-[#140e20]" style={{ color: weaponColor(w.id) }}>
-                <Icon name={w.icon} size={26} />
+            <div className="flex items-center gap-1.5">
+              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded border border-white/15 bg-gradient-to-b from-[#2a2138] to-[#140e20]" style={{ color: weaponColor(w.id) }}>
+                <Icon name={w.icon} size={22} />
               </div>
               <div className="min-w-0">
-                <div className="truncate font-display text-[12px] font-bold leading-tight text-amber-50">{w.name}{w.level > 0 && <span className="ml-1 text-amber-300">+{w.level}</span>}</div>
+                <div className="truncate font-display text-[11px] font-bold leading-tight text-amber-50">{w.name}{w.level > 0 && <span className="ml-1 text-amber-300">+{w.level}</span>}</div>
                 <div className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: weaponColor(w.id) }}>{elementLabel(w.element)}</div>
               </div>
             </div>
-            <div className="mt-1 truncate text-[10px] text-white/55">{w.specialName}{w.specialCd > 0 ? ` · ${w.specialCd.toFixed(1)}s` : ""}</div>
+            <div className="mt-1 truncate text-[9px] text-white/55">{w.specialName}{w.specialCd > 0 ? ` · ${w.specialCd.toFixed(1)}s` : ""}</div>
             {i === ui.active && <div className="absolute right-1 top-1 rounded bg-amber-300 px-1 text-[9px] font-black text-black">ATIVA</div>}
             {i === 1 && <div className="absolute left-1 top-1 rounded bg-black/70 px-1 text-[9px] font-bold text-white/60">Q</div>}
           </div>
@@ -532,7 +559,7 @@ function GameHUD({ game, ui }: { game: Game; ui: UISnapshot }) {
         WASD mover · Mouse atacar · <span className="text-amber-200/80">Espaço</span> esquivar · <span className="text-amber-200/80">Q</span> trocar · <span className="text-amber-200/80">E</span> interagir · <span className="text-amber-200/80">R</span> poção · <span className="text-amber-200/80">F</span> divina
       </div>
 
-      <TouchControls game={game} />
+      {touchControlsEnabled && <TouchControls game={game} />}
     </div>
   );
 }
@@ -582,13 +609,13 @@ function TouchControls({ game }: { game: Game }) {
   };
 
   return (
-    <div className="absolute inset-x-0 bottom-0 z-20 flex items-end justify-between p-4 lg:hidden">
+    <div className="absolute inset-x-0 bottom-0 z-20 flex items-end justify-between p-4">
       <div
         ref={joyRef}
         className="pointer-events-auto relative h-28 w-28 touch-none rounded-full border border-amber-200/30 bg-black/40"
         onPointerDown={(e) => { pid.current = e.pointerId; (e.target as HTMLElement).setPointerCapture(e.pointerId); handleJoy(e); }}
         onPointerMove={(e) => { if (pid.current === e.pointerId) handleJoy(e); }}
-        onPointerUp={(e) => { pid.current = null; setKnob({ x: 0, y: 0 }); game.setTouchMove(0, 0); }}
+        onPointerUp={() => { pid.current = null; setKnob({ x: 0, y: 0 }); game.setTouchMove(0, 0); }}
         onPointerCancel={() => { pid.current = null; setKnob({ x: 0, y: 0 }); game.setTouchMove(0, 0); }}
       >
         <div className="absolute left-1/2 top-1/2 h-12 w-12 -translate-x-1/2 -translate-y-1/2 rounded-full border border-amber-200/50 bg-amber-200/20" style={{ transform: `translate(calc(-50% + ${knob.x}px), calc(-50% + ${knob.y}px))` }} />
@@ -617,12 +644,12 @@ function TouchBtn({ label, icon, onPress, big }: { label: string; icon: string; 
 }
 
 // ---------------- Camada de overlays ----------------
-function OverlayLayer({ game, ui }: { game: Game; ui: UISnapshot }) {
+function OverlayLayer({ game, ui, touchControlsEnabled, onTouchControlsChange }: { game: Game; ui: UISnapshot; touchControlsEnabled: boolean; onTouchControlsChange: (enabled: boolean) => void }) {
   const o = ui.overlay;
   if (o === "pause") return <PauseOverlay game={game} ui={ui} />;
   if (o === "inventory") return <InventoryOverlay ui={ui} />;
   if (o === "map") return <MapOverlay ui={ui} game={game} />;
-  if (o === "settings") return <SettingsOverlay game={game} ui={ui} />;
+  if (o === "settings") return <SettingsOverlay game={game} ui={ui} touchControlsEnabled={touchControlsEnabled} onTouchControlsChange={onTouchControlsChange} />;
   if (o === "controls") return <ControlsOverlay />;
   if (o === "reward") return <RewardOverlay game={game} ui={ui} />;
   if (o === "shop") return <ShopOverlay game={game} ui={ui} />;
@@ -839,7 +866,7 @@ function MapOverlay({ ui, game }: { ui: UISnapshot; game: Game }) {
 }
 
 // ---------------- Settings ----------------
-function SettingsOverlay({ game, ui }: { game: Game; ui: UISnapshot }) {
+function SettingsOverlay({ game, ui, touchControlsEnabled, onTouchControlsChange }: { game: Game; ui: UISnapshot; touchControlsEnabled: boolean; onTouchControlsChange: (enabled: boolean) => void }) {
   const [confirm, setConfirm] = useState(false);
   const s = ui.settings;
   return (
@@ -852,6 +879,10 @@ function SettingsOverlay({ game, ui }: { game: Game; ui: UISnapshot }) {
           <Slider label={`Efeitos sonoros — ${Math.round(s.sfx * 100)}%`} value={s.sfx} onChange={(v) => game.updateSetting("sfx", v)} />
           <Toggle label="Trepidação de tela (screen shake)" checked={s.shake} onChange={(v) => game.updateSetting("shake", v)} />
           <Toggle label="Modo de depuração (F3): hitboxes, FPS, estados" checked={s.debug} onChange={(v) => game.updateSetting("debug", v)} />
+          <div className="rounded-md border border-amber-200/20 bg-black/20 p-3">
+            <Toggle label="Controles touchscreen" checked={touchControlsEnabled} onChange={onTouchControlsChange} />
+            <p className="mt-1 text-[12px] text-white/55">Ativação inicial baseada na capacidade de toque do dispositivo. Esta opção permite substituir a detecção automática; a escolha fica salva neste navegador.</p>
+          </div>
           <div className="rounded-md border border-red-400/30 bg-red-950/25 p-3">
             <div className="font-display text-sm font-bold uppercase tracking-widest text-red-200">Zona perigosa</div>
             <p className="mt-1 text-[12.5px] text-white/60">Apaga permanentemente Essência Divina, melhorias, armas desbloqueadas e recordes salvos neste navegador.</p>
