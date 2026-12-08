@@ -1,0 +1,268 @@
+@import "tailwindcss";
+
+:root {
+  --gold: #d8b25a;
+  --gold-bright: #f4d98b;
+  --blood: #8e2430;
+  --ink: #0a0710;
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: #05040a;
+  color: #ece4d2;
+  font-family: "Rajdhani", "Segoe UI", system-ui, sans-serif;
+  overflow: hidden;
+  user-select: none;
+}
+
+.font-display {
+  font-family: "Cinzel", Georgia, serif;
+}
+
+canvas.game-canvas {
+  display: block;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+/* ---------- Scrollbars ---------- */
+.oly-scroll::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+.oly-scroll::-webkit-scrollbar-track {
+  background: rgba(20, 14, 26, 0.6);
+}
+.oly-scroll::-webkit-scrollbar-thumb {
+  background: linear-gradient(#8a6a2f, #5a431d);
+  border-radius: 4px;
+}
+
+/* ---------- Panels ---------- */
+.oly-panel {
+  background:
+    radial-gradient(120% 140% at 50% 0%, rgba(58, 40, 72, 0.55) 0%, rgba(16, 11, 24, 0.92) 55%, rgba(8, 6, 14, 0.96) 100%);
+  border: 1px solid rgba(216, 178, 90, 0.45);
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.6),
+    0 18px 60px rgba(0, 0, 0, 0.75),
+    inset 0 1px 0 rgba(244, 217, 139, 0.18);
+  backdrop-filter: blur(6px);
+}
+
+.oly-panel-dark {
+  background: linear-gradient(180deg, rgba(18, 12, 28, 0.94), rgba(8, 6, 14, 0.97));
+  border: 1px solid rgba(216, 178, 90, 0.32);
+  box-shadow: 0 14px 50px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(244, 217, 139, 0.1);
+}
+
+.oly-btn {
+  font-family: "Cinzel", serif;
+  letter-spacing: 0.08em;
+  color: #f0e2bd;
+  background: linear-gradient(180deg, #3d2c18 0%, #241809 55%, #1a1106 100%);
+  border: 1px solid rgba(216, 178, 90, 0.55);
+  box-shadow: inset 0 1px 0 rgba(244, 217, 139, 0.25), 0 6px 18px rgba(0, 0, 0, 0.55);
+  transition: transform 0.12s ease, filter 0.12s ease, box-shadow 0.12s ease, border-color 0.12s;
+  cursor: pointer;
+}
+.oly-btn:hover:not(:disabled) {
+  filter: brightness(1.25);
+  border-color: rgba(244, 217, 139, 0.9);
+  box-shadow: inset 0 1px 0 rgba(244, 217, 139, 0.35), 0 0 22px rgba(216, 178, 90, 0.28);
+  transform: translateY(-1px);
+}
+.oly-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(0.99);
+}
+.oly-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+  filter: grayscale(0.5);
+}
+
+.oly-btn-primary {
+  background: linear-gradient(180deg, #8a6420 0%, #5e4212 55%, #3d2a0a 100%);
+  border-color: #f4d98b;
+  color: #fff6dc;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.8);
+}
+
+.oly-btn-danger {
+  background: linear-gradient(180deg, #7c1f2b 0%, #4d1019 60%, #2e090f 100%);
+  border-color: rgba(255, 120, 120, 0.5);
+}
+
+.oly-chip {
+  border: 1px solid rgba(216, 178, 90, 0.35);
+  background: rgba(12, 8, 20, 0.72);
+}
+
+.text-gold {
+  color: var(--gold-bright);
+}
+.text-blood {
+  color: #ff7a7a;
+}
+
+.rarity-common { color: #cfc8b8; --rar: #b9b2a2; }
+.rarity-rare { color: #6fc3ff; --rar: #3fa9f5; }
+.rarity-epic { color: #c77dff; --rar: #a855f7; }
+.rarity-legendary { color: #ffc94d; --rar: #ff9d00; }
+
+.rarity-border {
+  border-color: color-mix(in srgb, var(--rar, #b9b2a2) 70%, transparent) !important;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--rar, #b9b2a2) 35%, transparent),
+    0 10px 34px rgba(0, 0, 0, 0.6), 0 0 26px color-mix(in srgb, var(--rar, #b9b2a2) 18%, transparent);
+}
+
+/* ---------- Animations ---------- */
+@keyframes oly-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes oly-slide-up {
+  from { opacity: 0; transform: translateY(26px) scale(0.985); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes oly-pop {
+  0% { opacity: 0; transform: scale(0.86); }
+  70% { transform: scale(1.03); }
+  100% { opacity: 1; transform: scale(1); }
+}
+@keyframes oly-glow-pulse {
+  0%, 100% { text-shadow: 0 0 18px rgba(244, 217, 139, 0.35), 0 4px 18px rgba(0, 0, 0, 0.9); }
+  50% { text-shadow: 0 0 42px rgba(244, 217, 139, 0.75), 0 4px 18px rgba(0, 0, 0, 0.9); }
+}
+@keyframes oly-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-10px); }
+}
+@keyframes oly-flicker {
+  0%, 100% { opacity: 1; }
+  41% { opacity: 1; }
+  42% { opacity: 0.72; }
+  43% { opacity: 1; }
+  78% { opacity: 1; }
+  79% { opacity: 0.82; }
+  80% { opacity: 1; }
+}
+@keyframes oly-shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+@keyframes oly-spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+@keyframes oly-boss-in {
+  0% { opacity: 0; transform: translateY(-18px) scale(0.96); letter-spacing: 0.5em; }
+  100% { opacity: 1; transform: translateY(0) scale(1); letter-spacing: 0.18em; }
+}
+@keyframes oly-toast {
+  0% { opacity: 0; transform: translateY(-14px); }
+  12% { opacity: 1; transform: translateY(0); }
+  86% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-8px); }
+}
+@keyframes oly-pulse-ring {
+  0% { box-shadow: 0 0 0 0 rgba(244, 217, 139, 0.55); }
+  100% { box-shadow: 0 0 0 14px rgba(244, 217, 139, 0); }
+}
+
+.anim-fade { animation: oly-fade-in 0.35s ease both; }
+.anim-slide-up { animation: oly-slide-up 0.4s cubic-bezier(0.2, 0.9, 0.25, 1) both; }
+.anim-pop { animation: oly-pop 0.32s cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+.anim-title-glow { animation: oly-glow-pulse 3.2s ease-in-out infinite; }
+.anim-float { animation: oly-float 5s ease-in-out infinite; }
+.anim-flicker { animation: oly-flicker 4s linear infinite; }
+.anim-spin-slow { animation: oly-spin-slow 22s linear infinite; }
+.anim-boss-in { animation: oly-boss-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.anim-toast { animation: oly-toast 2.8s ease both; }
+.anim-pulse-ring { animation: oly-pulse-ring 1.6s ease-out infinite; }
+
+.oly-title-gradient {
+  background: linear-gradient(180deg, #fff3cf 0%, #f4d98b 32%, #c9962f 62%, #7a5418 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 4px 22px rgba(216, 178, 90, 0.35)) drop-shadow(0 2px 2px rgba(0, 0, 0, 0.9));
+}
+
+.oly-shimmer-line {
+  background: linear-gradient(90deg, transparent, rgba(244, 217, 139, 0.65), transparent);
+  background-size: 200% 100%;
+  animation: oly-shimmer 2.6s linear infinite;
+}
+
+.vignette-overlay {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(120% 90% at 50% 42%, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+.hud-bar {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(0, 0, 0, 0.8);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(244, 217, 139, 0.18);
+}
+.hud-bar > .fill {
+  height: 100%;
+  transition: width 0.18s ease-out;
+}
+
+.key-cap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.7rem;
+  height: 1.7rem;
+  padding: 0 0.45rem;
+  border-radius: 6px;
+  font-family: "Rajdhani", sans-serif;
+  font-weight: 700;
+  font-size: 0.82rem;
+  color: #ffeec2;
+  background: linear-gradient(180deg, #3a2f4a, #1c1626);
+  border: 1px solid rgba(216, 178, 90, 0.5);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.touch-btn {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  border: 1px solid rgba(244, 217, 139, 0.5);
+  background: radial-gradient(circle at 35% 30%, rgba(70, 52, 92, 0.72), rgba(14, 10, 22, 0.78));
+  color: #f4d98b;
+  font-family: "Cinzel", serif;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  touch-action: none;
+}
+.touch-btn:active {
+  filter: brightness(1.4);
+}
+
+@media (max-width: 820px) {
+  .hide-small { display: none !important; }
+}
