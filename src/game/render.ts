@@ -2,7 +2,8 @@
 // OLYMPUS — Renderer Canvas 2D: mundo, sprites pixel-art,
 // profundidade por Y, iluminação, partículas, debug e menu.
 // ============================================================
-import { THEMES, WEAPONS } from "./data";
+import { ENEMIES, THEMES, WEAPONS } from "./data";
+import { EnvironmentAssets } from "./assets";
 import { Sprites } from "./sprites";
 import { TILE } from "./world";
 import type { Game } from "./engine";
@@ -12,6 +13,7 @@ export class Renderer {
   g: Game;
   private staticLayer: HTMLCanvasElement | null = null;
   private builtFor: unknown = null;
+  private staticHasAssets = false;
   private menuStars: { x: number; y: number; r: number; tw: number }[] = [];
 
   constructor(g: Game) {
@@ -191,9 +193,10 @@ export class Renderer {
     ctx.scale(z, z);
 
     // camada estática (chão, paredes, decor)
-    if (this.builtFor !== lvl) {
+    if (this.builtFor !== lvl || (!this.staticHasAssets && EnvironmentAssets.ready)) {
       this.staticLayer = this.buildStaticLayer();
       this.builtFor = lvl;
+      this.staticHasAssets = EnvironmentAssets.ready;
     }
     if (this.staticLayer) ctx.drawImage(this.staticLayer, 0, 0);
 
@@ -271,8 +274,10 @@ export class Renderer {
           const checker = (tx * 7 + ty * 13) % 5 === 0;
           ctx.fillStyle = checker ? theme.floorB : theme.floorA;
           ctx.fillRect(x, y, TILE, TILE);
-          // textura
+          // Textura e fragmentos reais do tileset CC0 da Kenney, integrados
+          // sobre a paleta do bioma para manter legibilidade e unidade visual.
           const seed = (tx * 73856093) ^ (ty * 19349663);
+          EnvironmentAssets.drawFloorTexture(ctx, x, y, lvl.theme, seed);
           ctx.fillStyle = theme.floorLine;
           ctx.globalAlpha = 0.5;
           const r1 = (seed & 31) / 31;
@@ -441,6 +446,7 @@ export class Renderer {
 
   // ---------------- Decor procedural ----------------
   private drawDecor(ctx: CanvasRenderingContext2D, d: DecorItem): void {
+    if (EnvironmentAssets.drawDecor(ctx, d)) return;
     const x = d.x;
     const y = d.y;
     const s = d.scale;
@@ -1048,11 +1054,11 @@ export class Renderer {
     if (p.dead && p.deadT <= 0) return;
     const dir = this.dirFor(p.facing);
     const moving = p.moving || p.dodgeT > 0;
-    const frame = moving ? Math.floor(p.walkT * 1.4) % 2 : Math.floor(performance.now() / 500) % 2;
+    const frame = moving ? Math.floor(p.walkT * 7) % 4 : Math.floor(performance.now() / 420) % 2;
     const flash = p.hitFlash > 0;
     const img = Sprites.actor("player", dir, frame, flash);
-    const w = 40;
-    const h = 56;
+    const w = 52;
+    const h = 52;
 
     // sombra
     ctx.fillStyle = "rgba(0,0,0,0.4)";
@@ -1208,7 +1214,7 @@ export class Renderer {
     const isBoss = e.isBoss;
     const dir = this.dirFor(e.facing);
     const moving = Math.hypot(e.vx, e.vy) > 20 || (e.castData?.chargeT || 0) > 0;
-    const frame = moving ? Math.floor(e.animT * 8) % 2 : Math.floor(e.animT * 2) % 2;
+    const frame = moving ? Math.floor(e.animT * 8) % 4 : Math.floor(e.animT * 1.5) % 2;
     const flash = e.hitFlash > 0;
 
     // sombra
@@ -1263,11 +1269,13 @@ export class Renderer {
         ctx.stroke();
       }
     } else {
-      const name = e.defId;
+      // Enemy definitions resolve their dedicated sprite archetype. This also
+      // prevents unknown IDs from silently rendering as Asterion's placeholder.
+      const name = ENEMIES[e.defId]?.sprite || e.defId;
       const img = Sprites.actor(name, dir, frame, flash);
       const scale = e.scale || 1;
-      const w = 40 * scale;
-      const h = 56 * scale;
+      const w = 52 * scale;
+      const h = 52 * scale;
       if (dir === "side" && Math.cos(e.facing) < 0) {
         ctx.translate(e.x, 0);
         ctx.scale(-1, 1);

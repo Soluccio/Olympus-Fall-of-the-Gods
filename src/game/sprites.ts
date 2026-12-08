@@ -3,6 +3,8 @@
 // Tudo desenhado pixel-a-pixel em offscreen e ampliado sem blur.
 // ============================================================
 
+import { CharacterAssets } from "./assets";
+
 type Ctx = CanvasRenderingContext2D;
 
 class Pix {
@@ -885,6 +887,15 @@ const PROP_PAINTERS: Record<string, (p: Pix, frame: number) => void> = {
 export const Sprites = {
   actor(name: string, dir: Dir, frame: number, flash: boolean): HTMLCanvasElement {
     const key = `a:${name}:${dir}:${frame}:${flash ? 1 : 0}`;
+    if (CharacterAssets.supports(name)) {
+      // Do not cache a procedural fallback while the local atlas is loading.
+      const imported = CharacterAssets.frame(name, dir, frame, flash);
+      if (imported) return imported;
+      const painter = ACTOR_PAINTERS[name] || ACTOR_PAINTERS.player;
+      const p = new Pix(20, 28, 2);
+      painter(p, dir, frame);
+      return p.finish(flash);
+    }
     return cache(key, () => {
       const painter = ACTOR_PAINTERS[name] || ACTOR_PAINTERS.player;
       const p = new Pix(20, 28, 2);
