@@ -3,7 +3,8 @@
 // Tudo desenhado pixel-a-pixel em offscreen e ampliado sem blur.
 // ============================================================
 
-import { CharacterAssets } from "./assets";
+import { CharacterAssets, ItemAssets, MonsterAssets } from "./assets";
+import type { MonsterAnimation } from "./assets";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -868,6 +869,28 @@ const PROP_PAINTERS: Record<string, (p: Pix, frame: number) => void> = {
       p.r(1, 4, 16, 1, "#8a6a2f");
     }
   },
+  weapon: (p) => {
+    p.r(5, 7, 8, 2, "#d9dfeb"); p.r(4, 5, 2, 6, "#d8b25a"); p.r(2, 7, 2, 2, "#3a2c1c");
+  },
+  "battle-axe": (p) => {
+    p.r(7, 3, 2, 10, "#6b4a2b"); p.r(8, 3, 5, 4, "#d9dfeb");
+  },
+  trident: (p) => {
+    p.r(7, 4, 2, 10, "#9b6a3a"); p.r(4, 4, 8, 2, "#ff9b54"); p.r(5, 2, 2, 3, "#ff9b54"); p.r(9, 2, 2, 3, "#ff9b54");
+  },
+  thunder: (p) => {
+    p.r(7, 2, 4, 5, "#9ad8ff"); p.r(5, 7, 4, 2, "#9ad8ff"); p.r(6, 9, 3, 5, "#9ad8ff");
+  },
+  relic: (p) => {
+    p.r(3, 6, 10, 2, "#e9cb79"); p.r(4, 4, 2, 2, "#e9cb79"); p.r(10, 4, 2, 2, "#e9cb79");
+  },
+  poison: (p) => {
+    p.r(6, 2, 4, 3, "#67c889"); p.r(4, 5, 8, 8, "#67c889"); p.r(6, 8, 3, 3, "#b8e8c4");
+  },
+  temple: (p) => {
+    p.r(3, 3, 10, 2, "#e8d8b0"); p.r(2, 12, 12, 2, "#e8d8b0");
+    for (let x = 4; x < 12; x += 3) p.r(x, 5, 2, 7, "#e8d8b0");
+  },
   chest_gold: (p, frame) => {
     p.r(1, 6, 16, 7, "#6e4718");
     p.r(1, 6, 16, 2, "#b8862f");
@@ -885,7 +908,11 @@ const PROP_PAINTERS: Record<string, (p: Pix, frame: number) => void> = {
 };
 
 export const Sprites = {
-  actor(name: string, dir: Dir, frame: number, flash: boolean): HTMLCanvasElement {
+  actor(name: string, dir: Dir, frame: number, flash: boolean, animation: MonsterAnimation = "move"): HTMLCanvasElement {
+    if (name === "snake") {
+      const imported = MonsterAssets.frame(flash ? "hurt" : animation, frame);
+      if (imported) return imported;
+    }
     const key = `a:${name}:${dir}:${frame}:${flash ? 1 : 0}`;
     if (CharacterAssets.supports(name)) {
       // Do not cache a procedural fallback while the local atlas is loading.
@@ -913,6 +940,23 @@ export const Sprites = {
     });
   },
   prop(name: string, frame: number): HTMLCanvasElement {
+    const importedColor: Record<string, string> = {
+      coin: "#f5d477",
+      potion: "#e9475b",
+      heart: "#ef485d",
+      chest: "#c99543",
+      chest_gold: "#ffe08a",
+      relic: "#e9cb79",
+      weapon: "#d9dfeb",
+      "battle-axe": "#d9dfeb",
+      poison: "#67c889",
+      thunder: "#9ad8ff",
+      trident: "#ff9b54",
+    };
+    if (name !== "chest" || frame === 0) {
+      const imported = ItemAssets.frame(name, importedColor[name] || "#e8d8b0", 48);
+      if (imported) return imported;
+    }
     const key = `p:${name}:${frame}`;
     return cache(key, () => {
       const dims: Record<string, [number, number, number]> = {

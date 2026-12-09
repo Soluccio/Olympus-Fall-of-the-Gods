@@ -49,6 +49,89 @@ function atlas(): HTMLCanvasElement | null {
   return canvas;
 }
 
+// Local monochrome Game-icons silhouettes are rasterized at native game size,
+// then colorized per prop. They are decorative only and never influence collision.
+const ICON_FILES: Record<string, string> = {
+  coin: "coins",
+  potion: "health-potion",
+  heart: "heart",
+  chest: "locked-chest",
+  chest_gold: "locked-chest",
+  weapon: "ancient-sword",
+  "battle-axe": "battle-axe",
+  trident: "flaming-trident",
+  thunder: "lightning-storm",
+  relic: "laurel-crown",
+  poison: "poison-bottle",
+  temple: "greek-temple",
+};
+const iconImages = new Map<string, HTMLImageElement>();
+const iconFrames = new Map<string, HTMLCanvasElement>();
+for (const file of new Set(Object.values(ICON_FILES))) {
+  const image = new Image();
+  image.decoding = "async";
+  image.src = `/assets/icons/${file}.svg`;
+  iconImages.set(file, image);
+}
+
+export const ItemAssets = {
+  get ready(): boolean {
+    return [...iconImages.values()].every((image) => image.complete && image.naturalWidth > 0);
+  },
+
+  frame(name: string, color: string, size = 32): HTMLCanvasElement | null {
+    const file = ICON_FILES[name];
+    const image = file ? iconImages.get(file) : undefined;
+    if (!image?.complete || image.naturalWidth === 0) return null;
+    const key = `${name}:${color}:${size}`;
+    const cached = iconFrames.get(key);
+    if (cached) return cached;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = size;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(image, 2, 2, size - 4, size - 4);
+    ctx.globalCompositeOperation = "source-in";
+    ctx.fillStyle = color;
+    ctx.fillRect(0, 0, size, size);
+    ctx.globalCompositeOperation = "source-over";
+    iconFrames.set(key, canvas);
+    return canvas;
+  },
+};
+
+const MONSTER_ANIMS = ["idle", "move", "attack", "hurt", "death"] as const;
+export type MonsterAnimation = (typeof MONSTER_ANIMS)[number];
+const monsterSheets = new Map<MonsterAnimation, HTMLImageElement>();
+const monsterFrames = new Map<string, HTMLCanvasElement>();
+for (const animation of MONSTER_ANIMS) {
+  const image = new Image();
+  image.decoding = "async";
+  image.src = `/assets/monsters/snake/${animation}.png`;
+  monsterSheets.set(animation, image);
+}
+
+export const MonsterAssets = {
+  frame(animation: MonsterAnimation, frame: number): HTMLCanvasElement | null {
+    const sheet = monsterSheets.get(animation);
+    if (!sheet?.complete || sheet.naturalWidth < 16) return null;
+    const frameCount = Math.max(1, Math.floor(sheet.naturalWidth / 16));
+    const index = ((frame % frameCount) + frameCount) % frameCount;
+    const key = `${animation}:${index}`;
+    const cached = monsterFrames.get(key);
+    if (cached) return cached;
+    const canvas = document.createElement("canvas");
+    canvas.width = canvas.height = 16;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return null;
+    ctx.imageSmoothingEnabled = false;
+    ctx.drawImage(sheet, index * 16, 0, 16, 16, 0, 0, 16, 16);
+    monsterFrames.set(key, canvas);
+    return canvas;
+  },
+};
+
 const TILE_PITCH = 17; // Kenney atlas: 16px cells separated by one pixel.
 const tileSource = new Image();
 tileSource.decoding = "async";
@@ -101,11 +184,22 @@ export const EnvironmentAssets = {
   },
 
   drawFloorTexture(ctx: CanvasRenderingContext2D, x: number, y: number, theme: string, seed: number): void {
-    if ((seed & 7) > 2) return;
-    const image = tileCell(8 + (Math.abs(seed) % 4), theme === "crete" ? 7 : theme === "tartarus" ? 3 : 10);
+    // Staggered tile fragments add local material variation without changing
+    // the room grid, floor bounds, hazard map, or collision geometry.
+    if ((seed & 7) > 3) return;
+    const rows: Record<string, number[]> = {
+      crete: [7, 10],
+      tartarus: [3, 7],
+      sanctuary: [9, 10],
+      olympus: [10, 14],
+    };
+    const choices = rows[theme] || rows.tartarus;
+    const col = 8 + (Math.abs(seed) % 6);
+    const row = choices[(seed >>> 4) & 1];
+    const image = tileCell(col, row);
     if (!image) return;
     ctx.save();
-    ctx.globalAlpha = theme === "tartarus" ? 0.2 : 0.14;
+    ctx.globalAlpha = theme === "tartarus" ? 0.22 : theme === "olympus" ? 0.18 : 0.15;
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(image, x, y, 32, 32);
     ctx.restore();

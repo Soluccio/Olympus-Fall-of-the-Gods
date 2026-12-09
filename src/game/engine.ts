@@ -6,7 +6,6 @@
 import { AudioMan } from "./audio";
 import { NODES, Rng, SAVE_VERSION, loadSave, persistSave, nodeByIndex } from "./data";
 import { Renderer } from "./render";
-import { buildSanctuary } from "./world";
 import {
   buildSnapshot,
   continueFromSave,

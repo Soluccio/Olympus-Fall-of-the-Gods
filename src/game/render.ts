@@ -3,7 +3,8 @@
 // profundidade por Y, iluminação, partículas, debug e menu.
 // ============================================================
 import { ENEMIES, THEMES, WEAPONS } from "./data";
-import { EnvironmentAssets } from "./assets";
+import { EnvironmentAssets, ItemAssets } from "./assets";
+import type { MonsterAnimation } from "./assets";
 import { Sprites } from "./sprites";
 import { TILE } from "./world";
 import type { Game } from "./engine";
@@ -14,6 +15,7 @@ export class Renderer {
   private staticLayer: HTMLCanvasElement | null = null;
   private builtFor: unknown = null;
   private staticHasAssets = false;
+  private staticHasIcons = false;
   private menuStars: { x: number; y: number; r: number; tw: number }[] = [];
 
   constructor(g: Game) {
@@ -193,10 +195,11 @@ export class Renderer {
     ctx.scale(z, z);
 
     // camada estática (chão, paredes, decor)
-    if (this.builtFor !== lvl || (!this.staticHasAssets && EnvironmentAssets.ready)) {
+    if (this.builtFor !== lvl || (!this.staticHasAssets && EnvironmentAssets.ready) || (!this.staticHasIcons && ItemAssets.ready)) {
       this.staticLayer = this.buildStaticLayer();
       this.builtFor = lvl;
       this.staticHasAssets = EnvironmentAssets.ready;
+      this.staticHasIcons = ItemAssets.ready;
     }
     if (this.staticLayer) ctx.drawImage(this.staticLayer, 0, 0);
 
@@ -441,6 +444,20 @@ export class Renderer {
         ctx.stroke();
       }
     }
+    // A restrained, low-alpha mythic emblem breaks up large floor expanses;
+    // it is atmospheric decoration only and leaves the room map untouched.
+    const sigil = theme === "crete" ? "temple"
+      : theme === "sanctuary" ? "poison"
+        : theme === "olympus" ? "thunder" : "trident";
+    const emblem = Sprites.prop(sigil, 0);
+    for (let i = 0; i < lvl.rooms.length; i += 2) {
+      const room = lvl.rooms[i];
+      const cx = (room.tx + room.tw / 2) * TILE;
+      const cy = (room.ty + room.th / 2) * TILE;
+      ctx.globalAlpha = 0.1;
+      ctx.drawImage(emblem, cx - 19, cy - 19, 38, 38);
+    }
+    ctx.globalAlpha = 1;
     ctx.restore();
   }
 
@@ -674,7 +691,6 @@ export class Renderer {
 
   // ---------------- Sólidos com volume ----------------
   private drawSolid(ctx: CanvasRenderingContext2D, s: Solid): void {
-    const g = this.g;
     const time = performance.now() / 1000;
     const cx = s.x + s.w / 2;
     const baseY = s.y + s.h;
@@ -858,6 +874,10 @@ export class Renderer {
     const w = 54;
     const h = 42;
     ctx.drawImage(img, cx - w / 2, bottomY - h, w, h);
+    if (gold && !opened) {
+      const crest = Sprites.prop("relic", 0);
+      ctx.drawImage(crest, cx - 7, bottomY - 26, 14, 14);
+    }
     if (!opened) {
       const a = 0.4 + 0.3 * Math.sin(performance.now() / 300);
       ctx.fillStyle = gold ? `rgba(255,210,90,${a})` : `rgba(255,230,170,${a * 0.6})`;
@@ -1135,6 +1155,19 @@ export class Renderer {
     ctx.translate(x, y);
     ctx.rotate(a);
     const col = w.color;
+    // Licensed local silhouettes replace the plain weapon shapes for the major
+    // divine arms; swing timing and hitbox logic stay exactly as before.
+    const armIcon = wid.includes("bow") || wid === "shield_athena"
+      ? null
+      : wid.includes("axe") ? "battle-axe"
+        : wid.includes("trident") ? "trident"
+          : wid.includes("scepter") ? "thunder" : "weapon";
+    if (armIcon) {
+      const image = Sprites.prop(armIcon, 0);
+      ctx.drawImage(image, 6, -12, 28, 24);
+      ctx.restore();
+      return;
+    }
     if (wid.includes("bow")) {
       ctx.strokeStyle = "#6b4a2b";
       ctx.lineWidth = 3;
@@ -1209,13 +1242,20 @@ export class Renderer {
   }
 
   private drawEnemy(ctx: CanvasRenderingContext2D, e: Enemy): void {
-    const g = this.g;
     if (e.dead && e.deathT <= 0) return;
     const isBoss = e.isBoss;
     const dir = this.dirFor(e.facing);
     const moving = Math.hypot(e.vx, e.vy) > 20 || (e.castData?.chargeT || 0) > 0;
-    const frame = moving ? Math.floor(e.animT * 8) % 4 : Math.floor(e.animT * 1.5) % 2;
     const flash = e.hitFlash > 0;
+    const spriteAnimation: MonsterAnimation = e.dead ? "death"
+      : flash ? "hurt"
+        : e.state === "windup" || e.state === "attack" ? "attack"
+          : moving ? "move" : "idle";
+    const frame = spriteAnimation === "death"
+      ? Math.floor((0.55 - e.deathT) * 11)
+      : spriteAnimation === "attack" ? Math.floor(e.animT * 12)
+        : spriteAnimation === "hurt" ? Math.floor(e.animT * 12)
+          : moving ? Math.floor(e.animT * 8) % 4 : Math.floor(e.animT * 1.5) % 2;
 
     // sombra
     ctx.fillStyle = "rgba(0,0,0,0.4)";
@@ -1272,7 +1312,7 @@ export class Renderer {
       // Enemy definitions resolve their dedicated sprite archetype. This also
       // prevents unknown IDs from silently rendering as Asterion's placeholder.
       const name = ENEMIES[e.defId]?.sprite || e.defId;
-      const img = Sprites.actor(name, dir, frame, flash);
+      const img = Sprites.actor(name, dir, frame, flash, spriteAnimation);
       const scale = e.scale || 1;
       const w = 52 * scale;
       const h = 52 * scale;
@@ -1325,7 +1365,6 @@ export class Renderer {
     const time = performance.now() / 1000;
     for (const tg of this.g.telegraphs) {
       const p = 1 - tg.delay / tg.maxDelay;
-      const alpha = 0.28 + 0.22 * Math.sin(time * 16);
       ctx.save();
       if (tg.shape === "circle") {
         ctx.fillStyle = tg.color;

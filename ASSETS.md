@@ -26,6 +26,28 @@ Pixel art de fantasia em perspectiva top-down/3⁄4, com silhuetas compactas, co
 - **Uso:** fragmentos de pedra e elementos de cenário desenhados na camada estática do mundo; as amostras são ampliadas por nearest-neighbor e usadas com transparência baixa para preservar a paleta de cada bioma. Alguns elementos de piso e decoração (rochas, caveira, cogumelo, planta e coluna) usam células individuais do atlas.
 - **Tratamento:** assets carregados de arquivo local, sem dependência de CDN. A grade tem células de 16×16 px com intervalo de 1 px.
 
+### Free Monster Pack — serpente animada
+
+- **Autor/pacote:** Pixemith Free Monster Pack (Pixemith).
+- **Fonte original:** https://arslaneren-dev.itch.io/free-pixel-monster-pack
+- **Cópia consultada:** https://github.com/sigco3111/assets-2d-pixel/tree/main/free-pixel-monster-pack (arquivo de origem e licença do pacote conferidos).
+- **Licença:** CC0 1.0; o `LICENSE.txt` original acompanha os arquivos locais em `public/assets/monsters/PIXEMITH_LICENSE.txt`.
+- **Arquivos locais:** `public/assets/monsters/snake/{idle,move,attack,hurt,death}.png`.
+- **Uso:** cinco strips de animação da variante `snake_original_normal`; o jogo recorta quadros de 16×16 no carregamento. Estados idle/move/attack/hurt/death acompanham a animação do inimigo. A arte visual não altera velocidade, alcance, colisões ou hitboxes.
+
+### Game Icons (silhuetas SVG)
+
+- **Autores:** Delapouite e Lorc, conforme as subpastas de autoria do repositório.
+- **Fonte:** https://github.com/game-icons/icons
+- **Licença:** CC BY 3.0 (licença do projeto; os ícones escolhidos não estão marcados como exceções CC0). Atribuição aos autores incluída aqui conforme a licença.
+- **Arquivos locais:** `public/assets/icons/{health-potion,coins,locked-chest,heart,ancient-sword,battle-axe,greek-temple,laurel-crown,poison-bottle,lightning-storm,flaming-trident}.svg`
+- **Atribuição exigida:** “Icons made by Delapouite and Lorc.” Delapouite — Health Potion, Coins, Ancient Sword, Greek Temple; Lorc — Locked Chest, Heart Inside, Battle Axe, Laurel Crown, Poison Bottle, Lightning Storm, Flaming Trident.
+- **Uso:** silhuetas de itens, baús, armas e motivos divinos; carregadas localmente e rasterizadas/colorizadas no tamanho de jogo. O fundo quadrado preto dos SVGs originais foi removido para permitir composição transparente. Esses símbolos complementam os sprites pixel-art e não alteram gameplay.
+
 ## Pesquisa e seleção
 
-As folhas e prévias foram inspecionadas antes da integração. O spritesheet top-down de Eldiran foi selecionado por oferecer várias classes e poses coerentes com a câmera existente. O atlas da Kenney foi escolhido por sua leitura clara em resolução pequena e licença CC0. Assets de monstros em side-view e pacotes com licença/estética incompatível com a perspectiva atual não foram importados.
+As folhas e prévias foram inspecionadas antes da integração. O spritesheet top-down de Eldiran foi selecionado por oferecer várias classes e poses coerentes com a câmera existente. O atlas da Kenney foi escolhido por sua licença CC0. A serpente de Pixemith é o único inimigo importado deste pacote: os quatro chefes não receberam sprites genéricos de ogro/golem/lich, para preservar as identidades específicas já desenhadas. Os ícones SVG licenciados complementam itens e armas, mas não substituem sprites de personagens.
+
+## Itens planejados para etapas futuras
+
+Os quatro sprites completos de chefe (Cérbero, Minotauro, Medusa e Zeus) e tilesets temáticos completos para cada bioma ainda precisam de fontes gratuitas cuja licença, qualidade e compatibilidade top-down estejam verificadas. Nesta etapa, os chefes mantêm a arte específica já existente, e o atlas CC0 recebe variações de textura discretas. A serpente agora usa strips CC0 com idle/move/attack/hurt/death. Não se atribui aos ícones de interface a condição de sprites animados de personagem.

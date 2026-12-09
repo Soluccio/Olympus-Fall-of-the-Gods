@@ -314,6 +314,9 @@ function MainMenu({ game, ui }: { game: Game; ui: UISnapshot }) {
         <div className="mt-2 text-sm font-semibold uppercase tracking-[0.42em] text-amber-200/70">
           Olimpo: A Queda dos Deuses
         </div>
+        <div className="mt-2 rounded-full border border-amber-200/20 bg-black/30 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.3em] text-amber-100/70">
+          OLYMPUS 0.2.1: DIVINE ART
+        </div>
         <p className="mt-4 max-w-xl text-balance text-[15px] leading-relaxed text-[#cfc4ac]/90">
           Action roguelite dark fantasy inspirado nos grandes do gênero. Escape do Tártaro, atravesse
           o Labirinto, o Santuário Profanado e o Olimpo corrompido — e mate os quatro deuses que
