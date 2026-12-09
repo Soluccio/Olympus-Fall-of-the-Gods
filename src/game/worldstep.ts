@@ -12,7 +12,6 @@ import { TILE } from "./world";
 import type { Game } from "./engine";
 import {
   angDiff,
-  applyEnemyStatus,
   burst,
   damageEnemy,
   damagePlayer,
@@ -22,7 +21,6 @@ import {
   openBlessingReward,
   playerAttack,
   playerDodge,
-  playerDivine,
   playerPotion,
   ringFx,
   spawnEnemy,
@@ -407,10 +405,11 @@ function updateCommonEnemy(g: Game, e: Enemy, dt: number): void {
         e.state = "chase";
         e.attackCd = Math.min(e.attackCd, 0.3 + Math.random() * 0.5);
       } else if (e.stateT <= 0) {
-        e.wanderA += (Math.random() - 0.5) * 1.2;
+        const wanderAngle = (e.wanderA ?? 0) + (Math.random() - 0.5) * 1.2;
+        e.wanderA = wanderAngle;
         e.stateT = 1.5 + Math.random();
-        e.vx = Math.cos(e.wanderA) * e.speed * 0.25;
-        e.vy = Math.sin(e.wanderA) * e.speed * 0.25;
+        e.vx = Math.cos(wanderAngle) * e.speed * 0.25;
+        e.vy = Math.sin(wanderAngle) * e.speed * 0.25;
       }
       break;
     }
@@ -1294,7 +1293,7 @@ function updateFields(g: Game, dt: number): void {
 // ============================================================
 // ARMADILHAS
 // ============================================================
-function updateTraps(g: Game, dt: number): void {
+function updateTraps(g: Game, _dt: number): void {
   const p = g.player;
   const time = g.time;
   for (const t of g.level?.traps || []) {
@@ -1425,7 +1424,7 @@ function activateRoom(g: Game, room: import("./types").RoomDef, rx: number, ry: 
   const variants: Enemy["elite"][] = ["explosive", "swift", "armored", "vampiric", "elemental"];
   let spawned = 0;
   room.waves.forEach((group) => {
-    group.forEach((defId, i) => {
+    group.forEach((defId) => {
       // posição dentro da sala, longe do jogador
       let x = rx + rw * (0.45 + Math.random() * 0.45);
       let y = ry + rh * (0.25 + Math.random() * 0.55);
