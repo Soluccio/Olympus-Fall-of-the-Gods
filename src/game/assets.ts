@@ -239,6 +239,29 @@ export const CharacterAssets = {
     const ctx = canvas.getContext("2d")!;
     ctx.imageSmoothingEnabled = false;
     ctx.drawImage(image, col * PITCH, row * PITCH, CELL, CELL, 0, 0, CELL, CELL);
+    if (name === "player") {
+      // Keep the foot cycle, replace the helmet and mantle in native pixels.
+      ctx.clearRect(0, 0, 32, 15);
+      const ink: Record<string,string> = {x:"#180f18",r:"#6a1224",c:"#bb2631",a:"#f35b36",b:"#6b3824",g:"#c78536",h:"#ffe293",s:"#38202a"};
+      const stamp = (x:number,y:number,lines:string[]) => lines.forEach((line,j)=>{
+        [...line].forEach((v,i)=>{ if(ink[v]){ctx.fillStyle=ink[v];ctx.fillRect(x+i,y+j,1,1);} });
+      });
+      const sway = frame === 1 ? 1 : frame === 2 ? -1 : 0;
+      const side = dir === "side";
+      if (dir === "up" || side) {
+        for(let j=0;j<13;j++){
+          const dx = Math.round((side ? -5 : 0)*j/12 + sway*j/10);
+          stamp((side?9:10)+dx,14+j,[side?"xrcacrrx":"xrcaccrccrrx"]);
+        }
+      }
+      stamp(7,13,["..xrrccccccrrrrx..",".xracrghggbrccrrx.","xrcbrccggrrrrrrbrx"]);
+      stamp(side?5:9,0,side?[
+        "....xxrrrrrrxx","..xrccccaaaccrx",".xracccrrrrrccrx","xrccrrxx...xrrx","xrrx......xgggbx","rx......xgghhhhgbx","x......xggghhhgggbx",".......xbggggggggbx",".......xbgghhhhhhhx",".......xbgggxxxxxbx",".......xbbgggxxahgx","........xbgggxxxxgx","........xbggbxx..bx",".........xgbxx","..........bx"
+      ]:[
+        ".....xrrx","....xrccrx","....xcacrx","....xcacrx","....xgggbx","..xbghhhhgbx",".xbghhhggggbx",".xgghhgggggbx",".xghhhhhhhggx",
+        ...(dir==="up"?[".xbggggggggbx",".xbbggggggbbx",".xsbbbbbbbbsx","..xssssssssx","...xxxxxxxx"]:[".xgxxxggxxxgx",".xghaaggaahgx",".xgbxxggxxbgx",".xggxxgbxxggx","..xgbxxxxbgx","...xbxxxxbx"])
+      ]);
+    }
     if (flash) {
       ctx.globalCompositeOperation = "source-atop";
       ctx.fillStyle = "rgba(255,255,255,0.9)";

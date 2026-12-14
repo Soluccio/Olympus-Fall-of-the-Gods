@@ -294,82 +294,19 @@ export default function App() {
 function MainMenu({ game, ui }: { game: Game; ui: UISnapshot }) {
   const hasRun = !!game.save.run;
   return (
-    <div className="absolute inset-0 z-20 flex flex-col items-center justify-between overflow-y-auto oly-scroll bg-gradient-to-b from-black/30 via-transparent to-black/70 px-4 py-8">
-      <div className="mt-2 flex items-center gap-2 text-[11px] uppercase tracking-[0.5em] text-amber-200/70 anim-fade">
-        <span className="h-px w-10 bg-amber-200/40" />
-        Uma tragédia em quatro atos
-        <span className="h-px w-10 bg-amber-200/40" />
-      </div>
-
-      <div className="flex flex-col items-center text-center anim-slide-up">
-        <div className="mb-3 flex h-20 w-20 items-center justify-center rounded-full border border-amber-300/40 bg-black/40 shadow-[0_0_50px_rgba(244,217,139,0.25)] anim-float">
-          <Icon name="divine-flame" size={46} className="text-amber-300 anim-flicker" />
-        </div>
-        <h1 className="font-display oly-title-gradient text-[clamp(2.6rem,9vw,6.5rem)] font-black leading-[0.95] tracking-[0.08em] anim-title-glow">
-          OLYMPUS
-        </h1>
-        <div className="mt-1 font-display text-[clamp(0.9rem,2.6vw,1.6rem)] font-bold tracking-[0.55em] text-[#e8d8b0]">
-          FALL OF THE GODS
-        </div>
-        <div className="mt-2 text-sm font-semibold uppercase tracking-[0.42em] text-amber-200/70">
-          Olimpo: A Queda dos Deuses
-        </div>
-        <div className="mt-2 rounded-full border border-amber-200/20 bg-black/30 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.3em] text-amber-100/70">
-          OLYMPUS 0.3.0 · REBIRTH
-        </div>
-        <p className="mt-4 max-w-xl text-balance text-[15px] leading-relaxed text-[#cfc4ac]/90">
-          Action roguelite dark fantasy inspirado nos grandes do gênero. Escape do Tártaro, atravesse
-          o Labirinto, o Santuário Profanado e o Olimpo corrompido — e mate os quatro deuses que
-          você um dia chamou de protetores.
-        </p>
-        <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-[11px] font-semibold uppercase tracking-widest text-amber-100/80">
-          {["4 Chefes Únicos", "8 Fases + 4 Lojas", "8 Armas", "23 Bênçãos", "12 Inimigos", "Builds Elementais"].map((t) => (
-            <span key={t} className="oly-chip rounded-full px-3 py-1">{t}</span>
-          ))}
-        </div>
-      </div>
-
-      <div className="mb-2 flex w-full max-w-md flex-col items-center gap-3 anim-slide-up">
-        <button
-          className="oly-btn oly-btn-primary w-full rounded-md px-8 py-4 text-xl font-extrabold uppercase anim-pulse-ring"
-          onClick={() => game.startNewGame()}
-        >
-          ⚔ Nova Tentativa
-        </button>
-        {hasRun && (
-          <button className="oly-btn w-full rounded-md px-8 py-3 text-lg font-bold uppercase" onClick={() => game.continueGame()}>
-            ▶ Continuar Tentativa
-            <span className="ml-2 text-xs font-semibold normal-case tracking-normal text-amber-200/70">
-              ({NODES[game.save.run!.node]?.name})
-            </span>
-          </button>
-        )}
-        <div className="grid w-full grid-cols-2 gap-3">
-          <button className="oly-btn rounded-md px-4 py-2.5 text-sm font-bold uppercase" onClick={() => game.openControls()}>
-            Controles
-          </button>
-          <button className="oly-btn rounded-md px-4 py-2.5 text-sm font-bold uppercase" onClick={() => game.openSettings()}>
-            Configurações
-          </button>
-        </div>
-        <div className="mt-1 flex items-center gap-4 text-xs text-amber-100/70">
-          <span className="inline-flex items-center gap-1.5">
-            <Icon name="relic-shard" size={15} className="text-purple-300" /> Essência Divina: <b className="text-purple-200">{ui.essence}</b>
-          </span>
-          <span className="inline-flex items-center gap-1.5">
-            <Icon name="skull" size={15} className="text-red-300" /> Vitórias: <b>{game.save.stats.victories}</b>
-          </span>
-          {game.save.best.bosses > 0 && (
-            <span className="inline-flex items-center gap-1.5">
-              <Icon name="skull-boss" size={15} className="text-amber-300" /> Recorde: <b>{game.save.best.bosses}/4 chefes</b>
-            </span>
-          )}
-        </div>
-        <div className="text-[10px] uppercase tracking-[0.3em] text-white/35">
-          Progresso salvo localmente · Canvas 2D · Recomendado: teclado + mouse
-        </div>
-      </div>
-    </div>
+    <main className="reforged">
+      <section>
+        <h1>OLYMPUS</h1>
+        <p>Fall of the Gods</p>
+        <nav>
+          {hasRun && <button onClick={() => game.continueGame()}>Continuar tentativa</button>}
+          <button onClick={() => game.startNewGame()}>Nova Tentativa</button>
+          <button onClick={() => game.openControls()}>Controles</button>
+          <button onClick={() => game.openSettings()}>Configurações</button>
+        </nav>
+        <small>Reforged　 /　 0.4.0 {ui.essence > 0 && '　 ·　 Essência ' + ui.essence}</small>
+      </section>
+    </main>
   );
 }
 
@@ -385,6 +322,17 @@ function GameHUD({ game, ui, touchControlsEnabled }: { game: Game; ui: UISnapsho
     }
   }, [bossName]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  if (game.scene === "sanctuary" && !touchControlsEnabled) {
+    return <div className="pointer-events-none absolute inset-0 z-10 font-display text-amber-100 [text-shadow:0_2px_4px_black]">
+      <div className="absolute left-[3vw] top-[4vh] text-sm tracking-widest">{ui.nodeName}
+        <div className="text-xs text-amber-300">◆ {ui.essence}　 Essência</div>
+      </div>
+      <div className="absolute bottom-0 w-full text-center bg-gradient-to-t from-black/90 to-transparent pb-4 pt-10">
+        <div className="text-lg">{ui.prompt || ui.toasts.filter(t => t.text !== ui.nodeName).at(-1)?.text || "Altar a oeste　 ·　 Arsenal a leste　 ·　 Portal ao sul"}</div>
+        <div className="mt-1 text-xs text-amber-100/80">WASD　Mover　　　 E　Interagir　　　 Esc　Pausa</div>
+      </div>
+    </div>;
+  }
   return (
     <div className="pointer-events-none absolute inset-0 z-10 select-none">
       {/* topo */}

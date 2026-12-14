@@ -1,3 +1,7 @@
+/// <reference types="vite/client" />
+import templeUrl from "../prometheus.webp?inline";
+const temple = new Image();
+temple.src = templeUrl;
 // ============================================================
 // OLYMPUS — Renderer Canvas 2D: mundo, sprites pixel-art,
 // profundidade por Y, iluminação, partículas, debug e menu.
@@ -41,204 +45,31 @@ export class Renderer {
   private drawMenuBg(ctx: CanvasRenderingContext2D, t: number): void {
     const w = this.g.cssW;
     const h = this.g.cssH;
-    const grad = ctx.createLinearGradient(0, 0, 0, h);
-    grad.addColorStop(0, "#070512");
-    grad.addColorStop(0.45, "#160d24");
-    grad.addColorStop(0.75, "#2a1220");
-    grad.addColorStop(1, "#0c0710");
-    ctx.fillStyle = grad;
-    ctx.fillRect(0, 0, w, h);
-
-    // estrelas
-    for (const s of this.menuStars) {
-      const a = 0.3 + 0.7 * Math.abs(Math.sin(t * 0.7 + s.tw));
-      ctx.fillStyle = `rgba(230,225,255,${a * 0.8})`;
-      ctx.fillRect(s.x * w, s.y * h, s.r, s.r);
-    }
-
-    // relâmpagos ocasionais
-    const boltSeed = Math.floor(t / 3.2);
-    const boltT = t % 3.2;
-    if ((boltSeed * 73856093) % 7 < 2 && boltT < 0.18) {
-      const bx = w * (0.2 + (((boltSeed * 12345) % 60) / 100));
-      ctx.strokeStyle = `rgba(200,225,255,${0.8 * (1 - boltT / 0.18)})`;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      let x = bx;
-      let y = 0;
-      ctx.moveTo(x, y);
-      while (y < h * 0.55) {
-        x += (Math.random() - 0.5) * 46;
-        y += 24 + Math.random() * 30;
-        ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-      ctx.fillStyle = `rgba(180,200,255,${0.10 * (1 - boltT / 0.18)})`;
-      ctx.fillRect(0, 0, w, h);
-    }
-
-    // silhueta do Olimpo ao fundo
-    const cx = w / 2;
-    const baseY = h * 0.82;
-    ctx.fillStyle = "#0d0817";
-    // montanhas
-    ctx.beginPath();
-    ctx.moveTo(0, baseY + 60);
-    ctx.lineTo(w * 0.18, h * 0.55);
-    ctx.lineTo(w * 0.32, baseY);
-    ctx.lineTo(w * 0.42, h * 0.5);
-    ctx.lineTo(cx, h * 0.42);
-    ctx.lineTo(w * 0.58, h * 0.5);
-    ctx.lineTo(w * 0.68, baseY);
-    ctx.lineTo(w * 0.82, h * 0.56);
-    ctx.lineTo(w, baseY + 60);
-    ctx.closePath();
-    ctx.fill();
-
-    // templo com colunas
-    const tw = Math.min(460, w * 0.6);
-    const th = tw * 0.42;
-    const tx = cx - tw / 2;
-    const ty = baseY - th;
-    ctx.fillStyle = "#171029";
-    // base
-    ctx.fillRect(tx - 20, ty + th - 18, tw + 40, 22);
-    ctx.fillRect(tx - 10, ty + th - 30, tw + 20, 14);
-    // colunas
-    const cols = 7;
-    const cw = tw / (cols * 1.7);
-    for (let i = 0; i < cols; i++) {
-      const x = tx + (tw / (cols - 1)) * i - cw / 2;
-      ctx.fillStyle = i % 2 ? "#1d1533" : "#221938";
-      ctx.fillRect(x, ty + 18, cw, th - 40);
-      ctx.fillStyle = "#2c2148";
-      ctx.fillRect(x - 3, ty + 14, cw + 6, 8);
-      ctx.fillRect(x - 3, ty + th - 26, cw + 6, 8);
-    }
-    // frontão
-    ctx.fillStyle = "#241a3e";
-    ctx.beginPath();
-    ctx.moveTo(tx - 26, ty + 16);
-    ctx.lineTo(cx, ty - 26);
-    ctx.lineTo(tx + tw + 26, ty + 16);
-    ctx.closePath();
-    ctx.fill();
-    ctx.fillStyle = "#3a2c63";
-    ctx.fillRect(tx - 30, ty + 14, tw + 60, 8);
-    // brilho dourado no frontão
-    ctx.fillStyle = `rgba(244,217,139,${0.25 + 0.2 * Math.sin(t * 2)})`;
-    ctx.beginPath();
-    ctx.arc(cx, ty + 2, 7, 0, Math.PI * 2);
-    ctx.fill();
-
-    // braseiros do primeiro plano
-    for (const fx of [w * 0.16, w * 0.84]) {
-      const fy = h * 0.86;
-      ctx.fillStyle = "#241826";
-      ctx.fillRect(fx - 7, fy - 6, 14, 26);
-      ctx.fillStyle = "#3a2418";
-      ctx.fillRect(fx - 12, fy - 12, 24, 8);
-      const fl = 1 + Math.sin(t * 9 + fx) * 0.18;
-      const fg = ctx.createRadialGradient(fx, fy - 16, 2, fx, fy - 16, 60 * fl);
-      fg.addColorStop(0, "rgba(255,210,120,0.85)");
-      fg.addColorStop(0.4, "rgba(255,120,40,0.4)");
-      fg.addColorStop(1, "rgba(255,80,20,0)");
-      ctx.fillStyle = fg;
-      ctx.beginPath();
-      ctx.arc(fx, fy - 16, 60 * fl, 0, Math.PI * 2);
-      ctx.fill();
-    }
-
-    // névoa inferior
-    const mist = ctx.createLinearGradient(0, h * 0.7, 0, h);
-    mist.addColorStop(0, "rgba(60,40,80,0)");
-    mist.addColorStop(1, "rgba(20,12,30,0.85)");
-    ctx.fillStyle = mist;
-    ctx.fillRect(0, h * 0.7, w, h * 0.3);
-
-    // partículas de brasa
-    for (let i = 0; i < 40; i++) {
-      const seed = i * 97.13;
-      const speed = 18 + (i % 7) * 6;
-      const px = ((Math.sin(seed) * 0.5 + 0.5) * w + Math.sin(t * 0.5 + i) * 30);
-      const py = h - ((t * speed + seed * 13) % (h * 0.9));
-      const a = 0.25 + 0.5 * Math.abs(Math.sin(t * 2 + i));
-      ctx.fillStyle = i % 3 === 0 ? `rgba(255,180,80,${a})` : `rgba(255,110,50,${a * 0.8})`;
-      const sz = 1.5 + (i % 3);
-      ctx.fillRect(px, py, sz, sz);
-    }
-
-    // vinheta
-    const vg = ctx.createRadialGradient(cx, h * 0.45, h * 0.3, cx, h * 0.5, h * 0.95);
-    vg.addColorStop(0, "rgba(0,0,0,0)");
-    vg.addColorStop(1, "rgba(0,0,0,0.65)");
-    ctx.fillStyle = vg;
-    ctx.fillRect(0, 0, w, h);
+    ctx.fillStyle = "#060b10";
+    ctx.fillRect(0,0,w,h);
+    if (!temple.naturalWidth) return;
+    const width = Math.max(w * 1.64, h * 2.45);
+    const x = w * (w > h ? .73 : .5);
+    ctx.drawImage(temple,x-width/2,0,width,width*2/3);
+    this.embers(ctx,x,width * .162,t,Math.min(w,h)/420);
   }
 
-  // ============================================================
-  // JOGO
-  // ============================================================
-  // World-space light stays behind combat cues and actors.
-  private sanctuaryLight(c: CanvasRenderingContext2D, t: number): void {
+  private embers(c: CanvasRenderingContext2D,x:number,y:number,t:number,k:number) {
     c.save();
-    c.scale(TILE, TILE);
-    c.beginPath();
-    c.rect(2, 2, 24, 16);
-    c.clip();
-    const shade = c.createRadialGradient(14, 9, 3, 14, 9, 14);
-    shade.addColorStop(0, "rgba(12,16,42,0)");
-    shade.addColorStop(1, "rgba(5,10,32,.65)");
-    c.fillStyle = shade;
-    c.fillRect(2, 2, 24, 16);
+    c.translate(x,y);
+    c.scale(k,k);
     c.globalCompositeOperation = "lighter";
-    // Bronze solar inlay between the shrine and the starting position.
-    c.save();
-    c.translate(14, 10);
-    c.scale(1, .72);
-    c.strokeStyle = "rgba(247,175,89,.34)";
-    c.lineWidth = .045;
-    for (const radius of [1.35, 2.82, 3]) {
-      c.beginPath();
-      c.arc(0, 0, radius, 0, Math.PI * 2);
-      c.stroke();
-    }
-    for (let i = 0; i < 16; i++) {
-      c.rotate(Math.PI / 8);
-      c.beginPath();
-      c.moveTo(-.16, 1.44);
-      c.lineTo(0, i % 2 ? 2.14 : 2.69);
-      c.lineTo(.16, 1.44);
-      c.stroke();
-    }
-    c.restore();
-    for (const x of [8, 12.2, 13.4, 19]) {
-      const width = x === 12.2 ? 2.4 : .74;
-      const ray = c.createLinearGradient(x, 2, x - 3, 14);
-      ray.addColorStop(0, "rgba(134,176,255,.19)");
-      ray.addColorStop(1, "rgba(90,144,255,0)");
-      c.fillStyle = ray;
-      c.beginPath();
-      c.moveTo(x, 2);
-      c.lineTo(x + width, 2);
-      c.lineTo(x + width * 1.6 - 3, 14);
-      c.lineTo(x - 4, 14);
-      c.fill();
-    }
-    for (const x of [12.5, 15.5]) {
-      const glow = c.createRadialGradient(x, 8.5, 0, x, 8.5, 3.2);
-      glow.addColorStop(0, "rgba(255,116,34,.38)");
-      glow.addColorStop(1, "rgba(255,75,12,0)");
-      c.fillStyle = glow;
-      c.fillRect(x - 3.2, 5.3, 6.4, 6.4);
-      c.fillStyle = "#ffbf65";
-      for (let i = 0; i < 14; i++) {
-        const life = (i * .618 + t * (.21 + i % 3 * .04) + x) % 1;
-        c.globalAlpha = .8 * Math.sin(life * Math.PI);
-        c.fillRect(x + .34 * Math.sin(i * 7 + life * 5) - life * .48,
-          7.9 - life * 3.6, .055, .085);
-      }
-      c.globalAlpha = 1;
+    const light = c.createRadialGradient(0,0,0,0,0,106);
+    light.addColorStop(0,"#ff7816");
+    light.addColorStop(1,"#dc440000");
+    c.fillStyle = light;
+    c.globalAlpha = .31 + .08*Math.sin(t*7)+.04*Math.sin(t*13);
+    c.fillRect(-108,-108,216,216);
+    c.fillStyle="#ffaf55";
+    for(const star of this.menuStars){
+      const f=(star.x+t*(.12+.02*star.tw))%1;
+      c.globalAlpha=Math.sin(f*Math.PI)*.85;
+      c.fillRect((star.y-.3)*144+Math.sin(star.tw+6*f)*17,-f*134,star.r,star.r*1.7);
     }
     c.restore();
   }
@@ -258,6 +89,10 @@ export class Renderer {
     ctx.translate(Math.round(-g.cam.x * z + shx), Math.round(-g.cam.y * z + shy));
     ctx.scale(z, z);
 
+    if (lvl.rooms[0]?.id === "SANC" && temple.naturalWidth) {
+      ctx.drawImage(temple,0,0,896,640);
+      this.embers(ctx,448,154,g.time,.85);
+    } else {
     // camada estática (chão, paredes, decor)
     if (this.builtFor !== lvl || (!this.staticHasAssets && EnvironmentAssets.ready) || (!this.staticHasIcons && ItemAssets.ready)) {
       this.staticLayer = this.buildStaticLayer();
@@ -267,7 +102,7 @@ export class Renderer {
     }
     if (this.staticLayer) ctx.drawImage(this.staticLayer, 0, 0);
 
-    if (lvl.rooms[0]?.id === "SANC") this.sanctuaryLight(ctx, g.time);
+    }
     this.drawHazardsDynamic(ctx);
     this.drawTraps(ctx);
     this.drawFields(ctx);
@@ -831,38 +666,50 @@ export class Renderer {
       return;
     }
     if (s.kind === "altar") {
-      ctx.fillStyle = "#4a4058";
-      ctx.fillRect(s.x, s.y + 4, s.w, s.h - 4);
-      ctx.fillStyle = "#6a5f80";
-      ctx.fillRect(s.x + 3, s.y + 7, s.w - 6, s.h - 10);
-      ctx.fillStyle = "#f4d98b";
-      ctx.fillRect(cx - 8, s.y - 6, 16, 4);
-      const fl = 1 + Math.sin(time * 6) * 0.2;
-      const grad = ctx.createRadialGradient(cx, s.y - 14, 2, cx, s.y - 14, 30 * fl);
-      grad.addColorStop(0, "rgba(255,240,190,0.9)");
-      grad.addColorStop(0.5, "rgba(244,217,139,0.4)");
-      grad.addColorStop(1, "rgba(244,217,139,0)");
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.arc(cx, s.y - 14, 30 * fl, 0, Math.PI * 2);
-      ctx.fill();
+      ctx.save();
+      ctx.translate(cx,baseY);
+      const slab=(y:number,w:number,h:number,col:string)=>{
+        ctx.fillStyle=col;ctx.fillRect(-w/2,y,w,h);
+        ctx.fillStyle="#d4ad75";ctx.fillRect(-w/2,y,w,1);
+      };
+      slab(-8,66,8,"#26212a");
+      slab(-12,58,5,"#59463d");
+      slab(-34,50,22,"#2e2930");
+      for(const x of [-23,-16,12,19]){
+        ctx.fillStyle="#746457";ctx.fillRect(x,-33,4,20);
+        ctx.fillStyle="#ad9273";ctx.fillRect(x,-33,1,20);
+      }
+      slab(-40,64,7,"#514841");
+      slab(-44,40,4,"#9f6429");
+      slab(-48,48,4,"#392937");
+      ctx.fillStyle="#93291d";ctx.fillRect(-8,-38,16,26);
+      ctx.fillStyle="#ffca68";ctx.font="16px Georgia";ctx.textAlign="center";ctx.fillText("Ω",0,-19);
+      for(let i=-6;i<=6;i++){
+        const h=24-2*Math.abs(i)+Math.sin(time*7+i)*6;
+        ctx.fillStyle="#fe8625";ctx.fillRect(i*2,-48-h,2,h);
+        ctx.fillStyle="#fff5a6";ctx.fillRect(i*2,-48-h*.58,2,h*.58);
+      }
+      ctx.restore();
       return;
     }
     if (s.kind === "rack") {
-      ctx.fillStyle = "#3a2814";
-      ctx.fillRect(s.x + 2, s.y, 6, s.h);
-      ctx.fillRect(s.x + s.w - 8, s.y, 6, s.h);
-      ctx.fillRect(s.x, s.y + 4, s.w, 5);
-      // armas expostas
-      for (let i = 0; i < 3; i++) {
-        const wx = s.x + 12 + i * 20;
-        ctx.fillStyle = "#c9d2e8";
-        ctx.fillRect(wx, s.y - 12, 3, 22);
-        ctx.fillStyle = "#d8b25a";
-        ctx.fillRect(wx - 3, s.y + 8, 9, 3);
-        ctx.fillStyle = "#5a3d22";
-        ctx.fillRect(wx + 0.5, s.y + 11, 2, 8);
+      ctx.save();
+      ctx.translate(cx,baseY);
+      for(const x of [-29,23]){
+        ctx.fillStyle="#301916";ctx.fillRect(x,-46,7,46);
+        ctx.fillStyle="#c28b40";ctx.fillRect(x,-47,7,4);
+        ctx.fillRect(x,-5,7,4);
       }
+      for(const y of [-36,-16]){
+        ctx.fillStyle="#502f22";ctx.fillRect(-34,y,68,9);
+        ctx.fillStyle="#aa7042";ctx.fillRect(-34,y,68,2);
+      }
+      for(const i of [-1,0,1]){
+        ctx.save();ctx.translate(i*16,-27);ctx.rotate(i*.27-.73);
+        ctx.drawImage(Sprites.prop(i===0?"battle-axe":"weapon",0),-20,-20,40,40);
+        ctx.restore();
+      }
+      ctx.restore();
       return;
     }
     if (s.kind === "dummy") {

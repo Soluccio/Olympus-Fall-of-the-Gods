@@ -266,3 +266,16 @@ canvas.game-canvas {
 @media (max-width: 820px) {
   .hide-small { display: none !important; }
 }
+
+.reforged{position:absolute;inset:0;z-index:20;overflow:auto;background:linear-gradient(90deg,#05090fed,transparent 75%),linear-gradient(0deg,#03070ce6,transparent 60%);color:#f8e6c0;font-family:Georgia,serif}
+.reforged section{padding:6vh 0 4vh 8vw;min-height:100%;display:flex;flex-direction:column;align-items:flex-start;justify-content:center}
+.reforged h1{font-family:Cinzel,Georgia,serif;font-size:min(9vw,15vh);line-height:1;letter-spacing:-.045em;text-shadow:0 4px 16px #100703}
+.reforged p,.reforged small{text-transform:uppercase;letter-spacing:.42em;font-size:min(1.5vw,2.7vh);color:#e6b674}
+.reforged small{font:12px Georgia;letter-spacing:.23em;color:#b9ab96}
+.reforged nav{display:grid;gap:1vh;margin:8vh 0}
+.reforged button{position:relative;text-align:left;font:small-caps 600 clamp(19px,3.6vh,36px) Georgia;letter-spacing:.04em;padding:.24em 0;color:#d0c3ae;cursor:pointer;transition:transform .18s}
+.reforged button:first-child{color:#ffce80}
+.reforged button:before{content:'◆';position:absolute;left:-1.7em;top:1em;font-size:.55em;color:#f19b42;opacity:0}
+.reforged button:is(:hover,:focus-visible){transform:translateX(12px);color:white}
+.reforged button:is(:hover,:focus-visible):before,.reforged nav:not(:hover) button:first-child:before{opacity:1}
+@media(max-aspect-ratio:1/1){.reforged section{justify-content:flex-end}.reforged h1{font-size:15vw}.reforged p{font-size:3vw}.reforged{background:linear-gradient(0deg,#03070c 2%,#03070cbd 50%,transparent 85%)}}

@@ -51,3 +51,6 @@ As folhas e prévias foram inspecionadas antes da integração. O spritesheet to
 ## Itens planejados para etapas futuras
 
 Os quatro sprites completos de chefe (Cérbero, Minotauro, Medusa e Zeus) e tilesets temáticos completos para cada bioma ainda precisam de fontes gratuitas cuja licença, qualidade e compatibilidade top-down estejam verificadas. Nesta etapa, os chefes mantêm a arte específica já existente, e o atlas CC0 recebe variações de textura discretas. A serpente agora usa strips CC0 com idle/move/attack/hurt/death. Não se atribui aos ícones de interface a condição de sprites animados de personagem.
+
+## Reforged 0.4.0
+Arte original de Prometeu gerada para o menu e santuário em src/prometheus.webp. Elmo e manto desenhados em pixels sobre a caminhada de Eldiran.

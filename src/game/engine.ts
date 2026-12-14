@@ -604,7 +604,7 @@ export class Game {
 
   updateCamera(dt: number): void {
     const p = this.player;
-    const zoomTarget = Math.max(0.62, Math.min(1.12, Math.min(this.cssW / 1280, this.cssH / 720) * 1.05));
+    const zoomTarget = this.scene === "sanctuary" ? Math.max(.7, Math.min(this.cssW / 896, this.cssH / 620)) : Math.max(0.62, Math.min(1.12, Math.min(this.cssW / 1280, this.cssH / 720) * 1.05));
     this.cam.zoom += (zoomTarget - this.cam.zoom) * Math.min(1, dt * 6);
     const z = this.cam.zoom;
     const viewW = this.cssW / z;

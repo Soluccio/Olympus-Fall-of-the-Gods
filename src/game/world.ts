@@ -516,13 +516,9 @@ export function buildBossArena(node: NodeDef, seed: number): Level {
 }
 
 // ---------------- Santuário da Última Chama ----------------
-export function buildSanctuary(seed: number): Level {
-  const rng = new Rng(seed + 424242);
+export function buildSanctuary(_seed: number): Level {
   const b = new GridBuilder(28, 20);
-  b.room(2, 2, 24, 16); // x2..25 y2..17
-  // Estátua de Prometeu (norte)
-  b.addSolid(13, 3, 2, 2, "statue", 64, { light: "#ff9a3d" });
-  b.addDecor(14, 4, "prometheus", 2.2, 1);
+  b.room(2, 7, 24, 11); // x2..25 y7..17
   // Altar de melhorias (oeste)
   b.addSolid(6, 9, 2, 1, "altar", 30, { light: "#f4d98b" });
   b.addInteractable("altar", 7, 10, 30, "Altar da Essência — melhorias permanentes", "altar", true);
@@ -532,27 +528,10 @@ export function buildSanctuary(seed: number): Level {
   // Manequim de treino (sul-oeste)
   b.addSolid(9, 14, 1, 1, "dummy", 34);
   b.addInteractable("dummy", 9, 14, 26, "Manequim de treino", "dummy", true);
-  // Braseiros
-  [
-    [4, 4],
-    [23, 4],
-    [4, 15],
-    [23, 15],
-    [12, 8],
-    [15, 8],
-  ].forEach(([x, y]) => b.addSolid(x, y, 1, 1, "brazier", 24, { light: "#ff9a3d" }));
-  // Colunas do santuário
-  [
-    [2, 2],
-    [25, 2],
-    [2, 16],
-    [25, 16],
-  ].forEach(([x, y]) => b.addSolid(x, y, 1, 1, "pillar", 52));
-  for (let i = 0; i < 18; i++) b.addDecor(rng.int(3, 24), rng.int(3, 16), rng.pick(["rubble", "mosaic", "candle", "banner"]), rng.range(0.9, 1.4), rng.int(0, 9999));
   // Portal da campanha (sul-central)
   const portal = b.addInteractable("portal", 14, 16, 34, "Iniciar a campanha: Prisões dos Condenados", "start", true);
   const playerSpawn = b.spawn(14, 12);
-  const rooms: RoomDef[] = [{ id: "SANC", name: "Santuário da Última Chama", tx: 2, ty: 2, tw: 24, th: 16, kind: "safe", waves: [], eliteChance: 0, cleared: true, reward: "none" }];
+  const rooms: RoomDef[] = [{ id: "SANC", name: "Santuário da Última Chama", tx: 2, ty: 7, tw: 24, th: 11, kind: "safe", waves: [], eliteChance: 0, cleared: true, reward: "none" }];
   return {
     nodeIndex: -1,
     theme: "tartarus",
