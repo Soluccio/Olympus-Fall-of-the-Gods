@@ -179,6 +179,70 @@ export class Renderer {
   // ============================================================
   // JOGO
   // ============================================================
+  // World-space light stays behind combat cues and actors.
+  private sanctuaryLight(c: CanvasRenderingContext2D, t: number): void {
+    c.save();
+    c.scale(TILE, TILE);
+    c.beginPath();
+    c.rect(2, 2, 24, 16);
+    c.clip();
+    const shade = c.createRadialGradient(14, 9, 3, 14, 9, 14);
+    shade.addColorStop(0, "rgba(12,16,42,0)");
+    shade.addColorStop(1, "rgba(5,10,32,.65)");
+    c.fillStyle = shade;
+    c.fillRect(2, 2, 24, 16);
+    c.globalCompositeOperation = "lighter";
+    // Bronze solar inlay between the shrine and the starting position.
+    c.save();
+    c.translate(14, 10);
+    c.scale(1, .72);
+    c.strokeStyle = "rgba(247,175,89,.34)";
+    c.lineWidth = .045;
+    for (const radius of [1.35, 2.82, 3]) {
+      c.beginPath();
+      c.arc(0, 0, radius, 0, Math.PI * 2);
+      c.stroke();
+    }
+    for (let i = 0; i < 16; i++) {
+      c.rotate(Math.PI / 8);
+      c.beginPath();
+      c.moveTo(-.16, 1.44);
+      c.lineTo(0, i % 2 ? 2.14 : 2.69);
+      c.lineTo(.16, 1.44);
+      c.stroke();
+    }
+    c.restore();
+    for (const x of [8, 12.2, 13.4, 19]) {
+      const width = x === 12.2 ? 2.4 : .74;
+      const ray = c.createLinearGradient(x, 2, x - 3, 14);
+      ray.addColorStop(0, "rgba(134,176,255,.19)");
+      ray.addColorStop(1, "rgba(90,144,255,0)");
+      c.fillStyle = ray;
+      c.beginPath();
+      c.moveTo(x, 2);
+      c.lineTo(x + width, 2);
+      c.lineTo(x + width * 1.6 - 3, 14);
+      c.lineTo(x - 4, 14);
+      c.fill();
+    }
+    for (const x of [12.5, 15.5]) {
+      const glow = c.createRadialGradient(x, 8.5, 0, x, 8.5, 3.2);
+      glow.addColorStop(0, "rgba(255,116,34,.38)");
+      glow.addColorStop(1, "rgba(255,75,12,0)");
+      c.fillStyle = glow;
+      c.fillRect(x - 3.2, 5.3, 6.4, 6.4);
+      c.fillStyle = "#ffbf65";
+      for (let i = 0; i < 14; i++) {
+        const life = (i * .618 + t * (.21 + i % 3 * .04) + x) % 1;
+        c.globalAlpha = .8 * Math.sin(life * Math.PI);
+        c.fillRect(x + .34 * Math.sin(i * 7 + life * 5) - life * .48,
+          7.9 - life * 3.6, .055, .085);
+      }
+      c.globalAlpha = 1;
+    }
+    c.restore();
+  }
+
   private drawGame(ctx: CanvasRenderingContext2D): void {
     const g = this.g;
     const lvl = g.level!;
@@ -203,6 +267,7 @@ export class Renderer {
     }
     if (this.staticLayer) ctx.drawImage(this.staticLayer, 0, 0);
 
+    if (lvl.rooms[0]?.id === "SANC") this.sanctuaryLight(ctx, g.time);
     this.drawHazardsDynamic(ctx);
     this.drawTraps(ctx);
     this.drawFields(ctx);
@@ -1072,9 +1137,13 @@ export class Renderer {
     const g = this.g;
     const p = g.player;
     if (p.dead && p.deadT <= 0) return;
-    const dir = this.dirFor(p.facing);
-    const moving = p.moving || p.dodgeT > 0;
-    const frame = moving ? Math.floor(p.walkT * 7) % 4 : Math.floor(performance.now() / 420) % 2;
+    const dash = p.dodgeT > 0;
+    const heading = dash ? Math.atan2(p.dodgeDirY, p.dodgeDirX)
+      : p.moving && p.attackAnim <= 0 && p.blockT <= 0 ? p.moveAngle : p.facing;
+    const dir = this.dirFor(heading);
+    // walkT already advances by ten units per second while walking.
+    const step = Math.floor(p.walkT) % 4;
+    const frame = dash ? 1 : !p.moving ? 0 : dir === "side" && step === 3 ? 1 : step;
     const flash = p.hitFlash > 0;
     const img = Sprites.actor("player", dir, frame, flash);
     const w = 52;
@@ -1093,7 +1162,7 @@ export class Renderer {
       // petrificado: tom cinza por cima
     }
     ctx.globalAlpha = alpha;
-    if (dir === "side" && Math.cos(p.facing) < 0) {
+    if (dir === "side" && Math.cos(heading) < 0) {
       ctx.translate(p.x, 0);
       ctx.scale(-1, 1);
       ctx.drawImage(img, -w / 2, p.y - h + 12, w, h);
@@ -1138,7 +1207,7 @@ export class Renderer {
     }
 
     // arma desenhada na mão durante ataque / always
-    this.drawWeaponInHand(ctx, p.x, p.y - 12, p.facing, p.attackAnim > 0, p.attackAnim, g.run?.weapons[g.run.active] || "sword_exile", dir);
+    this.drawWeaponInHand(ctx, p.x, p.y - 12, p.facing, p.attackAnim > 0, p.attackAnim, g.run?.weapons[g.run.active] || "sword_exile", this.dirFor(p.facing));
   }
 
   private drawWeaponInHand(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number, attacking: boolean, anim: number, wid: string, dir: "down" | "up" | "side"): void {
