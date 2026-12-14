@@ -1566,10 +1566,7 @@ export function buildSnapshot(g: Game): UISnapshot {
   const run = g.run;
   const node = g.nodeIndex >= 0 ? nodeByIndex(g.nodeIndex) : null;
   const bossEnemy = g.enemies.find((e) => e.isBoss && !e.dead);
-  const activeWid = run?.weapons[run.active] || "sword_exile";
-  const activeWeapon = WEAPONS[activeWid];
   const wrtStore = (g as unknown as { wrt?: Record<number, WeaponRT> }).wrt;
-  const wslot = wrtStore?.[run?.active ?? 0];
   const divineId = run?.divine || "prometheus_flame";
   const divineDef = DIVINES[divineId];
   const divineCd = (g as unknown as { divineCd?: number }).divineCd || 0;
