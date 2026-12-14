@@ -1143,7 +1143,7 @@ export class Renderer {
     const dir = this.dirFor(heading);
     // walkT already advances by ten units per second while walking.
     const step = Math.floor(p.walkT) % 4;
-    const frame = dash ? 1 : !p.moving ? 0 : dir === "side" && step === 3 ? 1 : step;
+    const frame = dash ? 1 : !p.moving ? 0 : dir === "side" ? [0, 2, 1, 2][step] : step;
     const flash = p.hitFlash > 0;
     const img = Sprites.actor("player", dir, frame, flash);
     const w = 52;
@@ -1207,7 +1207,11 @@ export class Renderer {
     }
 
     // arma desenhada na mão durante ataque / always
-    this.drawWeaponInHand(ctx, p.x, p.y - 12, p.facing, p.attackAnim > 0, p.attackAnim, g.run?.weapons[g.run.active] || "sword_exile", this.dirFor(p.facing));
+    const ready = p.attackAnim > 0 || p.blockT > 0;
+    const left = dir === "side" && Math.cos(heading) < 0;
+    const grip = ready ? p.x : p.x + (left ? -10 : 10);
+    const weaponAngle = ready ? p.facing : left ? Math.PI - .32 : .32;
+    this.drawWeaponInHand(ctx, grip, p.y - 12, weaponAngle, p.attackAnim > 0, p.attackAnim, g.run?.weapons[g.run.active] || "sword_exile", this.dirFor(p.facing));
   }
 
   private drawWeaponInHand(ctx: CanvasRenderingContext2D, x: number, y: number, angle: number, attacking: boolean, anim: number, wid: string, dir: "down" | "up" | "side"): void {

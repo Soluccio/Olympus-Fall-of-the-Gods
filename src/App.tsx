@@ -315,7 +315,7 @@ function MainMenu({ game, ui }: { game: Game; ui: UISnapshot }) {
           Olimpo: A Queda dos Deuses
         </div>
         <div className="mt-2 rounded-full border border-amber-200/20 bg-black/30 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.3em] text-amber-100/70">
-          OLYMPUS 0.2.1: DIVINE ART
+          OLYMPUS 0.3.0 · REBIRTH
         </div>
         <p className="mt-4 max-w-xl text-balance text-[15px] leading-relaxed text-[#cfc4ac]/90">
           Action roguelite dark fantasy inspirado nos grandes do gênero. Escape do Tártaro, atravesse
