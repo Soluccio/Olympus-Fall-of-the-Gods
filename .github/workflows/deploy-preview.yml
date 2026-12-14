@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - arena/d803d66b-olympus-fall-of-the-gods
+      - work/rebirth-hd2d
   workflow_dispatch:
 
 permissions:
