@@ -1,3 +1,4 @@
+declare const __OLYMPUS_ART__: Record<string, string>;
 // Imported, locally stored pixel-art sprite atlas (Eldiran / OpenGameArt, CC0).
 // Art frames are intentionally separate from entity physics: their 32px cells
 // do not change game radii, feet anchors, collisions or weapon reach.
@@ -7,8 +8,8 @@ import type { Dir } from "./sprites";
 const CELL = 32;
 const PITCH = 32;
 const ROWS: Record<string, number> = {
-  // The protagonist uses the gold-helmeted, shield-bearing hoplite row.
-  player: 15,
+  // Knight with a complete side cycle, recolored bronze below.
+  player: 4,
   skeleton: 8,
   skeleton_archer: 7,
   imp: 14,
@@ -25,7 +26,7 @@ const ROWS: Record<string, number> = {
 const cache = new Map<string, HTMLCanvasElement>();
 const source = new Image();
 source.decoding = "async";
-source.src = "/assets/characters/eldiran-rpg-characters.png";
+source.src = __OLYMPUS_ART__["characters/eldiran-rpg-characters.png"];
 let cleanedAtlas: HTMLCanvasElement | null = null;
 
 function atlas(): HTMLCanvasElement | null {
@@ -43,6 +44,15 @@ function atlas(): HTMLCanvasElement | null {
     if (pixels.data[i] > 220 && pixels.data[i + 1] < 70 && pixels.data[i + 2] > 220) {
       pixels.data[i + 3] = 0;
     }
+  }
+  // Preserve the original ramps and outlines in the knight's armor.
+  const data = pixels.data;
+  for (let i = ROWS.player * CELL * canvas.width * 4; i < (ROWS.player + 1) * CELL * canvas.width * 4; i += 4) {
+    if (!data[i+3] || data[i+2] <= data[i]+12) continue;
+    const v = data[i+1];
+    data[i] = v * 1.29;
+    data[i+1] = v * .94;
+    data[i+2] = v * .53;
   }
   ctx.putImageData(pixels, 0, 0);
   cleanedAtlas = canvas;
@@ -70,7 +80,7 @@ const iconFrames = new Map<string, HTMLCanvasElement>();
 for (const file of new Set(Object.values(ICON_FILES))) {
   const image = new Image();
   image.decoding = "async";
-  image.src = `/assets/icons/${file}.svg`;
+  image.src = __OLYMPUS_ART__[`icons/${file}.svg`];
   iconImages.set(file, image);
 }
 
@@ -108,7 +118,7 @@ const monsterFrames = new Map<string, HTMLCanvasElement>();
 for (const animation of MONSTER_ANIMS) {
   const image = new Image();
   image.decoding = "async";
-  image.src = `/assets/monsters/snake/${animation}.png`;
+  image.src = __OLYMPUS_ART__[`monsters/snake/${animation}.png`];
   monsterSheets.set(animation, image);
 }
 
@@ -135,7 +145,7 @@ export const MonsterAssets = {
 const TILE_PITCH = 17; // Kenney atlas: 16px cells separated by one pixel.
 const tileSource = new Image();
 tileSource.decoding = "async";
-tileSource.src = "/assets/tiles/kenney-roguelike-dungeon.png";
+tileSource.src = __OLYMPUS_ART__["tiles/kenney-roguelike-dungeon.png"];
 const tileCache = new Map<string, HTMLCanvasElement>();
 
 function tileCell(col: number, row: number): HTMLCanvasElement | null {
@@ -222,7 +232,7 @@ export const CharacterAssets = {
 
     // Eldiran's sheet groups four front/back walk poses and three side poses
     // in each row. Some specialist rows only provide a single side pose.
-    const col = dir === "down" ? frame % 4 : dir === "up" ? 4 + (frame % 4) : row < 11 ? 8 + (frame % 3) : 8;
+    const col = dir === "down" ? frame % 4 : dir === "up" ? 4 + (frame % 4) : row <= 11 ? 8 + (frame % 3) : 9;
     const canvas = document.createElement("canvas");
     canvas.width = CELL;
     canvas.height = CELL;

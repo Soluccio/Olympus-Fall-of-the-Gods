@@ -13,7 +13,7 @@ Pixel art de fantasia em perspectiva top-down/3⁄4, com silhuetas compactas, co
 - **Licença:** CC0 1.0 — domínio público / uso e modificação permitidos, sem atribuição obrigatória.
 - **Cópia de distribuição consultada:** https://github.com/sigco3111/assets-2d-pixel/tree/main/32x32-rpg-character-sprites
 - **Arquivo local:** `public/assets/characters/eldiran-rpg-characters.png`
-- **Uso:** sprites animados para Asterion (linha do guerreiro de elmo dourado) e 11 arquétipos humanoides (esqueleto, arqueiro, demônio, soldado, sátiro, guardião, górgona, sentinela, hoplita, sacerdote e anjo). A linha da serpente e os quatro sprites de chefes continuam com a arte específica existente no projeto.
+- **Uso:** sprites animados para Asterion (cavaleiro com armadura recolorida em bronze) e 11 arquétipos humanoides (esqueleto, arqueiro, demônio, soldado, sátiro, guardião, górgona, sentinela, hoplita, sacerdote e anjo). A linha da serpente e os quatro sprites de chefes continuam com a arte específica existente no projeto.
 - **Tratamento:** a folha original é mantida localmente; o carregador remove a cor magenta de transparência em memória e recorta os quadros 32×32. Nenhuma alteração é feita em física, ancoragem dos pés ou hitboxes.
 
 ### Roguelike Caves & Dungeons
